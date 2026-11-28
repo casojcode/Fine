@@ -17,6 +17,7 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Início do controle: data automática (1º lançamento feito à mão) ou escolhida em Mais. Orçado x realizado, quanto sobrou, gráfico de 6 meses, para onde vai, receitas por fonte, médias, dicas e projeção só consideram o período a partir dela; o mês de início conta proporcionalmente.
 - Login com e-mail e senha (entrar, criar conta e esqueci a senha), além do Google. Exige ativar E-mail/senha no Firebase.
 - Dívidas › Já comprometido: parcelas de dívidas em vermelho.
 - Correção: compras no cartão que caem na fatura do mês seguinte passam a contar na ordem dos grupos do Lançar.
