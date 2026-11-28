@@ -251,7 +251,7 @@ function montaDiv(d,res,old){
   return {id:d.id||uid(),nome:String(d.nome||"").trim(),tipo:d.tipo,sis:d.sis,modo:contrato?"contrato":"saldo",
     saldo:r2(res.S0),n:res.n,parcela:d.sis==="sac"?0:r2(res.P),p1:d.sis==="sac"?r2(res.P):0,taxa:res.i,un:d.un||"m",
     taxaInf:res.calc==="taxa",semTaxaFim:res.calc==="taxa"&&d.sis!=="sac",calc:res.calc,enc:r2(parseVal(d.enc)),cor:contrato?Math.max(0,parseVal(d.cor)/100):0,
-    ref:addM(ini,-1),auto0:contrato?(ini>CUR?ini:addM(CUR,1)):ini,dia:Math.min(Math.max(parseInt(d.dia)||1,1),31),c:d.c,folha:!!d.folha,
+    ref:addM(ini,-1),auto0:contrato?(ini>CUR?ini:CUR):ini,dia:Math.min(Math.max(parseInt(d.dia)||1,1),31),c:d.c,folha:!!d.folha,
     extras:old&&old.ref===addM(ini,-1)?old.extras||{}:{}};
 }
 function atualizaDiv(){ // atualiza só os textos da folha (sem redesenhar os campos enquanto se digita)
@@ -336,17 +336,19 @@ function estFixo(f,m){ // média dos 3 últimos valores confirmados antes do mê
 function fixoItem(f,m){const it={id:uid(),d:dateInMonth(m,f.dia),t:f.t,g:f.g,s:f.s||"",o:f.o,v:recorrente(f)?+f.v:r2(estFixo(f,m)),c:f.c,fx:f.id,ts:Date.now()};if(!recorrente(f))it.est=true;return it}
 const TIPOS={financiamento:"FINANCIAMENTO",consignado:"CONSIGNADO",emprestimo:"EMPRÉSTIMO",outro:"OUTRAS"};
 function dividaItem(d,row){return {id:uid(),d:dateInMonth(row.m,d.dia),t:"D",g:"DÍVIDAS",s:TIPOS[d.tipo]||"OUTRAS",o:d.nome,v:r2(row.pago+(+d.enc||0)),c:d.c,dv:d.id,ts:Date.now()}}
+// 1º mês em que a parcela da dívida é lançada sozinha. Pelo contrato: a partir do início do controle (parcelas antigas não entram)
+function divIni(d){if(d.modo!=="contrato")return d.auto0||addM(d.ref,1);const a=addM(d.ref,1),b=inicioMes();return a>b?a:b}
 function autoFor(m,mes){ // itens automáticos que faltam no mês m
   const out=[];const has=(k,id)=>mes.itens.some(i=>i[k]===id)||(mes.skip||[]).includes(id);
   for(const f of S.cfg.fixos||[])if(fixoAtivoEm(f,m)&&!has("fx",f.id))out.push(fixoItem(f,m));
-  for(const d of S.cfg.dividas||[]){if(d.folha||has("dv",d.id)||m<(d.auto0||addM(d.ref,1)))continue;const row=schedOf(d).find(r=>r.m===m);if(row&&row.pago>0)out.push(dividaItem(d,row))}
+  for(const d of S.cfg.dividas||[]){if(d.folha||has("dv",d.id)||m<divIni(d))continue;const row=schedOf(d).find(r=>r.m===m);if(row&&row.pago>0)out.push(dividaItem(d,row))}
   return out;
 }
 function ensureAuto(){ // grava os automáticos dos meses já iniciados (até o mês atual)
   if(!S.ready||!S.cfg)return;
   let first=CUR;
   for(const f of S.cfg.fixos||[])if(f.ini<first)first=f.ini;
-  for(const d of S.cfg.dividas||[]){const a0=d.auto0||addM(d.ref,1);if(a0<first)first=a0}
+  for(const d of S.cfg.dividas||[]){const a0=divIni(d);if(a0<first)first=a0}
   if(diffM(first,CUR)>24)first=addM(CUR,-24);
   for(let m=first;m<=CUR;m=addM(m,1)){
     const mes=clone(getMes(m));const add=autoFor(m,mes);
@@ -539,11 +541,21 @@ function grafico6(m){
   return `<div class="card"><div class="row sp"><h2>Receitas e despesas · 6 meses</h2><span class="small"><span class="pos">■</span> receitas <span class="neg">■</span> despesas</span></div>${svg}</svg>${dat.some(x=>x.fut)?`<div class="small muted">Barras apagadas = meses futuros, só com fixos, parcelas e dívidas já previstos.</div>`:""}</div>`;
 }
 // Próximos vencimentos (10 dias a partir de hoje): faturas de cartão não pagas, fixos e parcelas de dívidas
+// contas do mês: fixos e parcelas de dívidas fora do cartão + faturas de cartão, com marcação de pago
+const pagoKey=i=>"it:"+(i.fx?"fx:"+i.fx:i.dv?"dv:"+i.dv:i.id);
+function contasMes(m){
+  const its=itemsOf(m),pg=getMes(m).pagas||{},L=[];
+  for(const i of its){if(i.t!=="D"||!(i.fx||i.dv))continue;const c=conta(i.c);if(c&&c.tipo==="cartao")continue;
+    L.push({k:pagoKey(i),d:i.d,n:i.o||i.s||i.g,sub:i.dv?"dívida":"fixo",v:i.v,est:i.est,pago:!!pg[pagoKey(i)]})}
+  for(const c of S.cfg.contas.filter(x=>x.tipo==="cartao")){const v=its.filter(i=>i.c===c.id&&i.t==="D").reduce((a,i)=>a+i.v,0);if(v<=0)continue;
+    L.push({k:c.id,d:c.venc?dateInMonth(m,c.venc):"",n:"Fatura "+c.n,sub:"cartão",v,pago:!!pg[c.id]})}
+  return L.sort((a,b)=>(a.d||"9")<(b.d||"9")?-1:(a.d||"9")>(b.d||"9")?1:0);
+}
 function vencimentos(){
   const hoje=todayStr(),lim=(()=>{const d=new Date(hoje+"T12:00:00");d.setDate(d.getDate()+10);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())})();
   const L=[];
   for(const mm of [CUR,addM(CUR,1)]){const its=itemsOf(mm);
-    for(const i of its){if(i.t!=="D"||!(i.fx||i.dv))continue;const c=conta(i.c);if(c&&c.tipo==="cartao")continue;if(i.d>=hoje&&i.d<=lim)L.push({d:i.d,n:i.o||i.s||i.g,v:i.v,est:i.est})}
+    for(const i of its){if(i.t!=="D"||!(i.fx||i.dv))continue;const c=conta(i.c);if(c&&c.tipo==="cartao")continue;if((getMes(mm).pagas||{})[pagoKey(i)])continue;if(i.d>=hoje&&i.d<=lim)L.push({d:i.d,n:i.o||i.s||i.g,v:i.v,est:i.est})}
     for(const c of S.cfg.contas.filter(x=>x.tipo==="cartao"&&x.venc)){const due=dateInMonth(mm,c.venc);if(due<hoje||due>lim||(getMes(mm).pagas||{})[c.id])continue;
       const v=its.filter(i=>i.c===c.id&&i.t==="D").reduce((a,i)=>a+i.v,0);if(v>0)L.push({d:due,n:"Fatura "+c.n,v})}}
   return L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -562,6 +574,13 @@ function vInicio(){
   // próximos vencimentos
   const V=vencimentos();
   if(V.length)h+=`<div class="card"><h2>Próximos 10 dias</h2>${V.slice(0,8).map(x=>`<div class="vrow"><span class="dt">${dLab(x.d)}</span><span class="grow">${esc(x.n)}${x.est?` <span class="pill w">estimado</span>`:""}</span><span class="num">${brl(x.v)}</span></div>`).join("")}</div>`;
+  // contas do mês
+  const CM=contasMes(m);
+  if(CM.length){const hoje=todayStr(),pend=CM.filter(x=>!x.pago),pagas=CM.filter(x=>x.pago),tot=CM.reduce((a,x)=>a+x.v,0),tp=pagas.reduce((a,x)=>a+x.v,0);
+    const linha=x=>{const atr=!x.pago&&x.d&&x.d<hoje;return `<div class="vrow"><span class="dt">${x.d?dLab(x.d):"—"}</span><span class="grow">${esc(x.n)} <span class="small muted">${x.sub}</span>${x.est?` <span class="pill w">estimado</span>`:""}${atr?` <span class="pill n">atrasada</span>`:""}</span><span class="num">${brl(x.v)}</span>${m<=CUR?`<button class="btn ${x.pago?"lnk":""}" style="padding:4px 10px;min-height:0" data-a="pagar" data-m="${m}" data-v="${esc(x.k)}">${x.pago?"desfazer":"Paguei"}</button>`:""}</div>`};
+    h+=`<div class="card"><div class="row sp"><h2>Contas de ${mLabS(m)}</h2><span class="small muted">${m<=CUR?`pago ${brl0(tp)} de ${brl0(tot)}`:"previsto "+brl0(tot)}</span></div>
+    ${pend.length?pend.map(linha).join(""):`<div class="small pos">Tudo pago neste mês.</div>`}
+    ${pagas.length?(S.verPagas?pagas.map(linha).join("")+`<button class="btn lnk" data-a="verPagas">Esconder pagas</button>`:`<button class="btn lnk" data-a="verPagas">✓ ${pagas.length} paga${pagas.length>1?"s":""} (${brl0(tp)}) · ver</button>`):""}</div>`}
   // 5 maiores grupos
   const top=names.filter(n=>by[n]).slice(0,5);
   h+=`<div class="card"><div class="row sp"><h2>Maiores gastos · ${mLab(m)}</h2><span class="small muted">traço = meta</span></div>${top.length?barrasGrupos(m,top,by,false):`<div class="empty">Sem despesas em ${mLab(m)}.</div>`}
@@ -1409,6 +1428,8 @@ document.addEventListener("click",e=>{
   if(a==="goplan"){S.tab="planejar";S.plan=v;S.sub=null;try{location.hash="planejar"}catch(x){}render();$("main").scrollTop=0;return}
   if(a==="tab"){S.tab=v;S.sub=null;try{location.hash=v}catch(x){}render();$("main").scrollTop=0}
   else if(a==="mes"){S.month=addM(S.month,+v);render()}
+  else if(a==="pagar"){const m=b.dataset.m,mes=clone(getMes(m));mes.pagas=Object.assign({},mes.pagas);if(mes.pagas[v])delete mes.pagas[v];else mes.pagas[v]=true;saveMes(m,mes);render()}
+  else if(a==="verPagas"){S.verPagas=!S.verPagas;render()}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
