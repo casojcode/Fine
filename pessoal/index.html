@@ -252,7 +252,7 @@ function montaDiv(d,res,old){
   return {id:d.id||uid(),nome:String(d.nome||"").trim(),tipo:d.tipo,sis:d.sis,modo:contrato?"contrato":"saldo",
     saldo:r2(res.S0),n:res.n,parcela:d.sis==="sac"?0:r2(res.P),p1:d.sis==="sac"?r2(res.P):0,taxa:res.i,un:d.un||"m",
     taxaInf:res.calc==="taxa",semTaxaFim:res.calc==="taxa"&&d.sis!=="sac",calc:res.calc,enc:r2(parseVal(d.enc)),cor:contrato?Math.max(0,parseVal(d.cor)/100):0,
-    ref:addM(ini,-1),auto0:contrato?(ini>CUR?ini:CUR):ini,dia:Math.min(Math.max(parseInt(d.dia)||1,1),31),c:d.c,folha:!!d.folha,
+    ref:addM(ini,-1),auto0:contrato?(ini>CUR?ini:CUR):ini,dia:Math.min(Math.max(parseInt(d.dia)||1,1),31),c:d.c,folha:!!d.folha,fxR:d.folha?(d.fxR||""):"",salAjust:old&&old.salAjust||false,
     extras:old&&old.ref===addM(ini,-1)?old.extras||{}:{}};
 }
 function atualizaDiv(){ // atualiza só os textos da folha (sem redesenhar os campos enquanto se digita)
@@ -339,10 +339,18 @@ const TIPOS={financiamento:"FINANCIAMENTO",consignado:"CONSIGNADO",emprestimo:"E
 function dividaItem(d,row){return {id:uid(),d:dateInMonth(row.m,d.dia),t:"D",g:"DÍVIDAS",s:TIPOS[d.tipo]||"OUTRAS",o:d.nome,v:r2(row.pago+(+d.enc||0)),c:d.c,dv:d.id,ts:Date.now()}}
 // 1º mês em que a parcela da dívida é lançada sozinha. Pelo contrato: a partir do início do controle (parcelas antigas não entram)
 function divIni(d){if(d.modo!=="contrato")return d.auto0||addM(d.ref,1);const a=addM(d.ref,1),b=inicioMes();return a>b?a:b}
+// dívida descontada em folha: último mês com parcela, valor que volta para o salário e a receita fixa de onde sai
+const parcReais=d=>schedOf(d).filter(q=>q.pago>=1); // ignora resíduos de arredondamento (centavos)
+function divFim(d){const r=parcReais(d);return r.length?r.at(-1).m:null}
+function divVolta(d){const r=parcReais(d);if(!r.length)return 0;const p=d.sis==="sac"?r.at(-1).pago:Math.max(+d.parcela||0,r.at(-1).pago);return r2(p+(+d.enc||0))}
+function divRec(d){const rs=(S.cfg.fixos||[]).filter(f=>f.t==="R");return rs.find(f=>f.id===d.fxR)||(rs.length===1?rs[0]:null)}
 function autoFor(m,mes){ // itens automáticos que faltam no mês m
   const out=[];const has=(k,id)=>mes.itens.some(i=>i[k]===id)||(mes.skip||[]).includes(id);
   for(const f of S.cfg.fixos||[])if(fixoAtivoEm(f,m)&&!has("fx",f.id))out.push(fixoItem(f,m));
-  for(const d of S.cfg.dividas||[]){if(d.folha||has("dv",d.id)||m<divIni(d))continue;const row=schedOf(d).find(r=>r.m===m);if(row&&row.pago>0)out.push(dividaItem(d,row))}
+  for(const d of S.cfg.dividas||[]){if(d.folha){ // fim do desconto em folha: o valor volta como receita prevista (só meses futuros)
+      const fim=divFim(d);if(m>CUR&&fim&&m>fim&&!d.salAjust&&!has("fd",d.id)){const f=divRec(d);out.push({id:uid(),d:dateInMonth(m,f?f.dia:5),t:"R",g:f?f.g:"SALÁRIO",s:f?f.s||"":"",o:"Fim do desconto: "+d.nome,v:divVolta(d),c:f?f.c:"pix",fd:d.id,ts:Date.now()})}
+      continue}
+    if(has("dv",d.id)||m<divIni(d))continue;const row=schedOf(d).find(r=>r.m===m);if(row&&row.pago>0)out.push(dividaItem(d,row))}
   return out;
 }
 function ensureAuto(){ // grava os automáticos dos meses já iniciados (até o mês atual)
@@ -593,6 +601,8 @@ function vInicio(){
   for(const i of its.filter(i=>i.est&&!i.virt))al.push(`<button class="it" data-a="edit" data-m="${m}" data-id="${i.id}"><div class="grow"><div class="t1">${esc(i.o||i.s||i.g)} <span class="pill w">estimado</span></div><div class="small muted">Toque para informar o valor real</div></div><div class="num">${brl(i.v)}</div></button>`);
   {const hj=todayStr(),l30=(()=>{const d=new Date(hj+"T12:00:00");d.setDate(d.getDate()+30);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())})();
     for(const v of invs())if(v.liq==="venc"&&v.venc&&v.venc>=hj&&v.venc<=l30)al.push(`<div class="row sp"><span>${esc(v.n)} vence em ${dataBR(v.venc)}</span><span class="pill w">investimento</span></div>`)}
+  for(const d of S.cfg.dividas||[]){if(!d.folha||d.salAjust)continue;const fim=divFim(d);if(!fim||fim>=CUR)continue;
+    al.push(`<div><div>${esc(d.nome)} terminou em ${mLabS(fim)}: seu salário deve subir cerca de ${brl0(divVolta(d))}.</div><div class="row wrap"><button class="btn lnk" data-a="ajSal" data-v="${d.id}">Atualizar salário</button><button class="btn lnk" data-a="ajSalIgn" data-v="${d.id}">Ignorar</button></div></div>`)}
   if(m>=CUR){const e=estimativas();for(let k=1;k<=3;k++){const x=addM(CUR,k),t=itemsOf(x),sd=tot(t,"R")+e.r-tot(t,"D")-e.d(x);if(sd<0){al.push(`<div class="row sp"><span>${mLab(x)} deve fechar no vermelho</span><span class="pill n">${brl0(sd)}</span></div>`);break}}}
   if(al.length)h+=`<div class="card"><h2>Atenção</h2>${al.join("")}</div>`;
   // próximos vencimentos
@@ -1086,7 +1096,8 @@ function renderSheet(){
     ${cin("s-enc","enc","Encargos mensais (opcional)",d.enc,dec)}
     <div class="small muted">Seguros e taxas cobrados junto com a parcela (ex.: MIP, DFI, taxa de administração). Somam no valor lançado, mas não entram no cálculo de juros nem no saldo.</div>
     ${selC(true)}
-    <label class="chk"><input id="s-folha" type="checkbox" data-sc="sh" data-k="folha" ${d.folha?"checked":""}> Descontada em folha (não lançar como despesa, pois o salário já entra líquido)</label>
+    <label class="chk"><input id="s-folha" type="checkbox" data-sc="sh" data-k="folha" data-r="1" ${d.folha?"checked":""}> Descontada em folha (não lançar como despesa, pois o salário já entra líquido)</label>
+    ${d.folha?(()=>{const rs=(S.cfg.fixos||[]).filter(f=>f.t==="R");return rs.length?`<label class="fld">Descontada de qual receita?<select id="s-fxr" data-sc="sh" data-k="fxR">${opt("","Escolha",d.fxR)}${rs.map(f=>opt(f.id,f.o||f.s||f.g,d.fxR)).join("")}</select></label><div class="small muted">Quando a dívida terminar, o app prevê essa receita com o valor da parcela de volta.</div>`:`<div class="small muted">Cadastre o salário em Mais › Lançamentos fixos para o app prever o aumento quando a dívida terminar.</div>`})():""}
     <div id="div-res"></div>
     <button class="btn pri big" data-a="saveDivida">Salvar</button>
     <div class="row wrap">${d.id?`<button class="btn dng" data-a="delDivida">Excluir dívida</button>`:""}<button class="btn" data-a="close">Cancelar</button></div>`;
@@ -1161,6 +1172,12 @@ function renderSheet(){
     ${subs.length?`<div class="small muted">Subgrupos (um ou mais)</div><div class="chips"><button class="chip" data-a="fsub" data-v="" aria-pressed="${!F0.s.length}">Todos</button>${subs.map(x=>`<button class="chip" data-a="fsub" data-v="${esc(x)}" aria-pressed="${F0.s.includes(x)}">${esc(x)}</button>`).join("")}</div>`:""}
     <label class="fld">Forma de pagamento<select id="xf-c" data-sc="filt" data-k="c" data-r="1">${opt("","Todas",F0.c)}${S.cfg.contas.map(x=>opt(x.id,x.n,F0.c)).join("")}</select></label>
     <button class="btn pri big" data-a="close">Ver resultado</button><button class="btn" data-a="limparFilt">Limpar filtros</button>`;
+  }else if(sh.type==="ajsal"){
+    const f=(S.cfg.fixos||[]).find(x=>x.id===d.fx),rs=(S.cfg.fixos||[]).filter(x=>x.t==="R");
+    h=`<h3>Atualizar salário</h3><div class="small muted">${esc(d.nome)} terminou. A parcela de ${brl(d.volta)} deixa de ser descontada e volta para o salário. Confira no contracheque o valor líquido novo.</div>
+    ${rs.length>1?`<label class="fld">Receita<select id="s-ajf" data-sc="sh" data-k="fx" data-r="1">${rs.map(x=>opt(x.id,x.o||x.s||x.g,d.fx)).join("")}</select></label>`:""}
+    ${f?`<div class="small muted">Valor atual de ${esc(f.o||f.g)}: ${brl(+f.v)}</div>${sin("s-ajv","v","Novo valor líquido",d.v,dec)}<button class="btn pri big" data-a="saveAjSal">Salvar</button>`:`<div class="small muted">Nenhuma receita fixa cadastrada. Cadastre o salário em Mais › Lançamentos fixos.</div>`}
+    <button class="btn" data-a="close">Cancelar</button>`;
   }else if(sh.type==="xls"){
     h=`<h3>Excel completo</h3><label class="fld">Ano<select id="s-ano" data-sc="sh" data-k="ano">${d.anos.map(a=>opt(a,a,d.ano)).join("")}</select></label>
     <div class="small muted">Gera a planilha no formato do seu modelo (como usar, categorias, lançamentos, resumo mensal, anual, dívidas e economias), já preenchida com os dados do ano.</div>
@@ -1489,6 +1506,10 @@ document.addEventListener("click",e=>{
   else if(a==="rmFilt"){const F0=S.filt;if(v==="t")F0.t="";else if(v==="g"){F0.g="";F0.s=[]}else if(v==="c")F0.c="";else if(v.startsWith("s:"))F0.s=F0.s.filter(x=>x!==v.slice(2));render()}
   else if(a==="aplMeta"){const R=sugMetas();if(R&&R.out[v]){S.cfg.metas[v]=R.out[v].sug;saveCfg();toast("Meta de "+v+": "+brl0(R.out[v].sug)+".");render()}}
   else if(a==="aplMetas"){const R=sugMetas();if(R){let n=0;for(const g of S.cfg.desp){const x=R.out[g.n];if(x&&Math.abs(x.sug-(+S.cfg.metas[g.n]||0))>=10){S.cfg.metas[g.n]=x.sug;n++}}saveCfg();toast(n+" meta"+(n>1?"s":"")+" atualizada"+(n>1?"s":"")+".");render()}}
+  else if(a==="ajSal"){const d=(S.cfg.dividas||[]).find(x=>x.id===v);if(!d)return;const f=divRec(d)||(S.cfg.fixos||[]).find(x=>x.t==="R");const volta=divVolta(d);openSheet("ajsal",{div:d.id,nome:d.nome,volta,fx:f?f.id:"",v:f?numIn(r2(+f.v+volta)):""})}
+  else if(a==="ajSalIgn"){const d=(S.cfg.dividas||[]).find(x=>x.id===v);if(d){d.salAjust=true;saveCfg();render()}}
+  else if(a==="saveAjSal"){const sd=S.sheet.d,f=(S.cfg.fixos||[]).find(x=>x.id===sd.fx),nv=parseVal(sd.v);if(!f||!(nv>0)){toast("Informe o novo valor.");return}
+    f.v=r2(nv);const d=(S.cfg.dividas||[]).find(x=>x.id===sd.div);if(d)d.salAjust=true;saveCfg();closeSheet();toast("Salário atualizado para "+brl(nv)+".");render()}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();

@@ -17,6 +17,7 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Dívidas descontadas em folha: escolha de qual receita sai o desconto; depois da última parcela, a projeção prevê o valor de volta como receita e o Início avisa para atualizar o salário (com valor sugerido) ou ignorar.
 - Metas por grupo: meta sugerida em cada grupo (média dos meses completos desde o início do controle, com corte de até 15% na parte variável quando passa da regra 50/30/20), com a origem da sugestão e botões Aplicar e Aplicar todas.
 - Comprometido e livre: comprometido em vermelho suave (vermelho → amarelo → verde).
 - Extrato redesenhado: período em botões (Mês, 3M, 6M, Ano, Tudo) ligado ao seletor do topo, que mostra o intervalo e anda no tamanho do período; filtros ativos em chips com ✕ e botão Filtrar que abre uma folha com tipo, grupo, subgrupos e forma de pagamento.
