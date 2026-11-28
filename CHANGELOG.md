@@ -17,6 +17,8 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Início › Contas do mês: fixos, parcelas de dívidas e faturas de cartão do mês, com botão Paguei, aviso de atrasada e total pago; pagas ficam recolhidas. Próximos 10 dias ignora o que já foi pago.
+- Dívidas cadastradas pelo contrato passam a lançar a parcela do mês atual (e de todo mês desde o início do controle), não só a partir do mês seguinte.
 - Gráfico de 6 meses e Quanto sobrou começam no mês de início do controle e avançam a partir dele (meses futuros aparecem apagados, como previsão).
 - Orçado e realizado agora é mês a mês (desde o início do controle), com total do período e o que ficou fora do orçamento; tocar no mês abre os grupos dele. Início automático ignora compras parceladas lançadas com data antiga.
 - Início do controle: data automática (1º lançamento feito à mão) ou escolhida em Mais. Orçado x realizado, quanto sobrou, gráfico de 6 meses, para onde vai, receitas por fonte, médias, dicas e projeção só consideram o período a partir dela; o mês de início conta proporcionalmente.
