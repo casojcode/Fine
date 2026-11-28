@@ -85,7 +85,7 @@ button,input,select{font-family:inherit;font-size:15px;color:inherit}
 .small{font-size:12.5px}
 .neg{color:var(--neg)}.pos{color:var(--pos)}
 label.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);flex:1;min-width:0}
-input[type=text],input[type=date],input[type=month],input[type=number],select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=month],input[type=number],select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .valor{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--accent);padding:2px 0 4px}
 .valor span{font-family:var(--display);font-size:22px;color:var(--muted)}
 .valor input{border:0;background:none;font-family:var(--display);font-size:40px;font-weight:600;padding:0;min-height:52px;width:100%;font-variant-numeric:tabular-nums}
@@ -126,6 +126,7 @@ input[type=text],input[type=date],input[type=month],input[type=number],select{wi
 .bar i.over{background:var(--neg)}
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .banner{border-radius:10px;padding:10px 12px;background:var(--warn-soft);color:var(--warn);font-size:13.5px}
+.banner.ok{background:transparent;border:1px solid var(--pos);color:var(--pos)}
 .empty{color:var(--muted);text-align:center;padding:18px 8px}
 textarea{width:100%;min-height:96px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
 input.calc::placeholder{color:var(--accent);font-weight:600;opacity:1}
@@ -417,8 +418,14 @@ function itRow(i,m){
 
 function vLogin(){
   return `<div class="card" style="margin-top:24px"><h2>Bem-vindo</h2>
-  <div>Entre com a sua conta Google para ver e lançar seus gastos. Os dados ficam no seu projeto Firebase e só a sua conta tem acesso a eles.</div>
+  <div>Entre para ver e lançar seus gastos. Só a sua conta tem acesso aos seus dados.</div>
   <button class="btn pri big" data-a="login">Entrar com Google</button>
+  <div class="small muted" style="text-align:center">ou com e-mail e senha</div>
+  <label class="fld">E-mail<input id="lg-e" type="email" autocomplete="username" inputmode="email" value="${esc(S.lgE||"")}" placeholder="voce@exemplo.com"></label>
+  <label class="fld">Senha<input id="lg-p" type="password" autocomplete="current-password" placeholder="mínimo de 6 caracteres"></label>
+  <div class="row"><button class="btn pri grow" data-a="lgEntrar">Entrar</button><button class="btn grow" data-a="lgCriar">Criar conta</button></div>
+  <button class="btn lnk" data-a="lgReset">Esqueci a senha</button>
+  ${S.loginMsg?`<div class="banner ok">${esc(S.loginMsg)}</div>`:""}
   <button class="btn big" data-a="demo">Experimentar sem conta</button>
   <div class="small muted">A demonstração abre com dados de exemplo para você testar tudo. Nada é salvo: ao sair, tudo volta ao início.</div>
   ${S.loginErr?`<div class="banner">${esc(S.loginErr)}</div>`:""}</div>`;
@@ -1447,7 +1454,13 @@ document.addEventListener("click",e=>{
   else if(a==="backup")backupXlsx();
   else if(a==="import")$("imp").click();
   else if(a==="doImport")doImport();
-  else if(a==="login"){S.loginErr="";if(window.fbLogin)window.fbLogin();else toast("Ainda carregando. Aguarde um instante.")}
+  else if(a==="lgEntrar"||a==="lgCriar"||a==="lgReset"){
+    const e=($("lg-e")||{}).value||"",pw=($("lg-p")||{}).value||"";S.lgE=e.trim();S.loginErr="";S.loginMsg="";
+    if(!S.lgE){loginError("Informe o seu e-mail.");return}
+    if(a!=="lgReset"&&!pw){loginError("Informe a senha.");return}
+    if(!window.fbEmail){toast("Ainda carregando. Aguarde um instante.");return}
+    window.fbEmail(a==="lgEntrar"?"entrar":a==="lgCriar"?"criar":"reset",S.lgE,pw)}
+  else if(a==="login"){S.loginErr="";S.loginMsg="";if(window.fbLogin)window.fbLogin();else toast("Ainda carregando. Aguarde um instante.")}
   else if(a==="logout"){if(S.demo){location.reload();return}if(window.fbLogout)window.fbLogout()}
   else if(a==="demo")demoStart();
 });
@@ -1518,7 +1531,9 @@ function demoStart(){S.demo=true;S.tab="inicio";appStart(memDb(demoSeed()),{uid:
 function normCfg(c){c=ordenaCfg(clone(c));for(const k of ["rec","desp","contas","fixos","dividas"])if(!Array.isArray(c[k]))c[k]=clone(DEF[k]);if(!c.metas||typeof c.metas!=="object")c.metas={};if(!c.contas.length)c.contas=clone(DEF.contas);return c}
 let slowT=null;
 function appLogin(){if(S.demo)return;S.login=true;S.cfg=null;S.started="";clearTimeout(slowT);S.slow=false;render()}
-function loginError(msg){S.loginErr=msg;render()}
+function loginError(msg){S.loginErr=msg;S.loginMsg="";render()}
+document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target&&ev.target.id==="lg-p"){ev.preventDefault();const b=document.querySelector("[data-a=lgEntrar]");if(b)b.click()}});
+function loginInfo(msg){S.loginMsg=msg;S.loginErr="";render()}
 function loadError(){S.err="O app não conseguiu carregar. Verifique a internet e tente de novo.";render()}
 function appStart(db,user){
   if(S.started===user.uid||(S.demo&&user.uid!=="demo"))return;
@@ -1582,6 +1597,21 @@ try{
       else if(c==="auth/unauthorized-domain")loginError("Este endereço ainda não foi autorizado no Firebase. Em Authentication › Configurações › Domínios autorizados, adicione o endereço do site.");
       else if(c==="auth/network-request-failed")loginError("Sem internet. Conecte-se e tente de novo.");
       else loginError("Não foi possível entrar ("+c+"). Tente de novo.");
+    }
+  };
+  auth.languageCode="pt-BR"; // e-mails de troca de senha em português
+  window.fbEmail=async(modo,email,pw)=>{
+    try{
+      if(modo==="entrar")await A.signInWithEmailAndPassword(auth,email,pw);
+      else if(modo==="criar")await A.createUserWithEmailAndPassword(auth,email,pw);
+      else{await A.sendPasswordResetEmail(auth,email);loginInfo("Se houver uma conta com "+email+", enviamos um link para criar uma nova senha. Confira também a caixa de spam.")}
+    }catch(e){
+      const c=e&&e.code||"";
+      const M={"auth/invalid-email":"E-mail inválido.","auth/missing-password":"Informe a senha.","auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.",
+        "auth/email-already-in-use":"Já existe uma conta com esse e-mail. Toque em Entrar, ou em Esqueci a senha.","auth/weak-password":"A senha precisa ter pelo menos 6 caracteres.",
+        "auth/operation-not-allowed":"O login por e-mail ainda não foi ativado no Firebase (Authentication › Método de login › E-mail/senha).","auth/too-many-requests":"Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
+        "auth/network-request-failed":"Sem internet. Conecte-se e tente de novo."};
+      loginError(M[c]||"Não foi possível concluir ("+c+"). Tente de novo.");
     }
   };
   window.fbLogout=()=>A.signOut(auth).then(()=>location.reload());
