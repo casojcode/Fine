@@ -476,6 +476,12 @@ function vLancar(){
   h+=`<div class="card"><h2>Últimos lançamentos</h2><div>${ult.length?ult.slice(0,6).map(([i,m])=>itRow(i,m)).join(""):`<div class="empty">Nada lançado ainda. Comece pelo valor acima.</div>`}</div></div>`;
   return h;
 }
+function lancaParcelada(o){ // o: {d,g,s,o,c,v,pa,pt}
+  const c=conta(o.c),fat=c&&c.tipo==="cartao"?fatMonth(c,o.d):ymOf(o.d),pg=uid(),day=o.d.slice(8,10);
+  for(let k=o.pa;k<=o.pt;k++){const m=addM(fat,k-o.pa);const mes=clone(getMes(m));
+    mes.itens.push({d:k===o.pa?o.d:dateInMonth(addM(ymOf(o.d),k-o.pa),day),t:"D",g:o.g,s:o.s||"",o:o.o,c:o.c,id:uid(),v:o.v,pn:k,pt:o.pt,pg,ts:Date.now()+k-o.pa});saveMes(m,mes)}
+  return {fat,fim:addM(fat,o.pt-o.pa)};
+}
 function doLancar(){
   const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur(); // encerra o texto "preso" no teclado do celular
   const v=parseVal(F.v);if(!(v>0)){toast("Informe o valor.");return}
@@ -951,6 +957,7 @@ function vRel(){
 }
 function vCartoes(){
   let h="";const m=S.month;
+  if(S.cfg.contas.some(c=>c.tipo==="cartao"))h+=`<div class="card"><div class="row sp"><div><b>Parcelas em andamento</b><div class="small muted">Lance de uma vez as compras parceladas antigas que ainda aparecem na fatura.</div></div></div><button class="btn" data-a="parcFat">Lançar parcelas da fatura</button></div>`;
   for(const c of S.cfg.contas){
     if(c.tipo==="cartao"){const fs=[0,1,2].map(k=>{const x=addM(m,k);return [x,tot(itemsOf(x).filter(i=>i.c===c.id),"D")]});const paga=(getMes(m).pagas||{})[c.id];
       h+=`<div class="card"><div class="row sp"><b>${esc(c.n)}</b><button class="btn lnk" data-a="conta" data-id="${c.id}">Editar</button></div>
@@ -1178,6 +1185,16 @@ function renderSheet(){
     ${rs.length>1?`<label class="fld">Receita<select id="s-ajf" data-sc="sh" data-k="fx" data-r="1">${rs.map(x=>opt(x.id,x.o||x.s||x.g,d.fx)).join("")}</select></label>`:""}
     ${f?`<div class="small muted">Valor atual de ${esc(f.o||f.g)}: ${brl(+f.v)}</div>${sin("s-ajv","v","Novo valor líquido",d.v,dec)}<button class="btn pri big" data-a="saveAjSal">Salvar</button>`:`<div class="small muted">Nenhuma receita fixa cadastrada. Cadastre o salário em Mais › Lançamentos fixos.</div>`}
     <button class="btn" data-a="close">Cancelar</button>`;
+  }else if(sh.type==="parcfat"){
+    const cards=S.cfg.contas.filter(c=>c.tipo==="cartao"),gs=S.cfg.desp.map(g=>g.n);
+    h=`<h3>Parcelas da fatura em andamento</h3>
+    <div class="small muted">Uma linha por compra. Informe o valor de cada parcela, a parcela atual e o total (ex.: 5 de 12). As que faltam vão para as faturas seguintes.</div>
+    <div class="row"><label class="fld">Cartão<select id="pf-c" data-sc="sh" data-k="c" data-r="1">${cards.map(c=>opt(c.id,c.n,d.c)).join("")}</select></label>
+    <label class="fld">Grupo<select id="pf-g" data-sc="sh" data-k="g">${gs.includes("PARCELAS ANTERIORES")?"":opt("__novo","PARCELAS ANTERIORES (criar)",d.g)}${gs.map(n=>opt(n,n,d.g)).join("")}</select></label></div>`;
+    for(let k=0;k<d.n;k++)h+=`<div class="invbox"><div class="row sp"><b class="small">Compra ${k+1}</b>${d.n>1?`<button class="btn lnk" data-a="pfDel" data-v="${k}">remover</button>`:""}</div>
+      ${sin("pf-o"+k,"o_"+k,"Descrição (opcional)",d["o_"+k],'type="text" autocomplete="off" placeholder="ex.: Loja, celular"')}
+      <div class="row">${sin("pf-v"+k,"v_"+k,"Parcela (R$)",d["v_"+k],dec+' placeholder="0,00"')}${sin("pf-a"+k,"a_"+k,"Atual",d["a_"+k],'type="text" inputmode="numeric" placeholder="5"')}${sin("pf-t"+k,"t_"+k,"de",d["t_"+k],'type="text" inputmode="numeric" placeholder="12"')}</div></div>`;
+    h+=`${d.c&&conta(d.c)?`<div class="small muted">A parcela atual entra na fatura aberta do ${esc(conta(d.c).n)} (${mLab(fatMonth(conta(d.c),todayStr()))}); as seguintes, uma por fatura.</div>`:""}<button class="btn" data-a="pfAdd">+ Outra compra</button><button class="btn pri big" data-a="pfSave">Lançar parcelas</button><button class="btn" data-a="close">Cancelar</button>`;
   }else if(sh.type==="xls"){
     h=`<h3>Excel completo</h3><label class="fld">Ano<select id="s-ano" data-sc="sh" data-k="ano">${d.anos.map(a=>opt(a,a,d.ano)).join("")}</select></label>
     <div class="small muted">Gera a planilha no formato do seu modelo (como usar, categorias, lançamentos, resumo mensal, anual, dívidas e economias), já preenchida com os dados do ano.</div>
@@ -1510,6 +1527,19 @@ document.addEventListener("click",e=>{
   else if(a==="ajSalIgn"){const d=(S.cfg.dividas||[]).find(x=>x.id===v);if(d){d.salAjust=true;saveCfg();render()}}
   else if(a==="saveAjSal"){const sd=S.sheet.d,f=(S.cfg.fixos||[]).find(x=>x.id===sd.fx),nv=parseVal(sd.v);if(!f||!(nv>0)){toast("Informe o novo valor.");return}
     f.v=r2(nv);const d=(S.cfg.dividas||[]).find(x=>x.id===sd.div);if(d)d.salAjust=true;saveCfg();closeSheet();toast("Salário atualizado para "+brl(nv)+".");render()}
+  else if(a==="parcFat"){const cards=S.cfg.contas.filter(c=>c.tipo==="cartao");const gs=S.cfg.desp.map(g=>g.n);openSheet("parcfat",{c:cards[0]?cards[0].id:"",g:gs.includes("PARCELAS ANTERIORES")?"PARCELAS ANTERIORES":"__novo",n:1})}
+  else if(a==="pfAdd"){S.sheet.d.n++;renderSheet()}
+  else if(a==="pfDel"){const d=S.sheet.d,k=+v;for(let j=k;j<d.n-1;j++)for(const f of ["o","v","a","t"])d[f+"_"+j]=d[f+"_"+(j+1)];for(const f of ["o","v","a","t"])delete d[f+"_"+(d.n-1)];d.n--;renderSheet()}
+  else if(a==="pfSave"){const d=S.sheet.d,linhas=[];
+    for(let k=0;k<d.n;k++){const vv=parseVal(d["v_"+k]),pa=parseInt(d["a_"+k])||0,pt=parseInt(d["t_"+k])||0;
+      if(!vv&&!pa&&!pt&&!String(d["o_"+k]||"").trim())continue;
+      if(!(vv>0)||pa<1||pt<2||pa>pt){toast("Confira a compra "+(k+1)+": valor da parcela, parcela atual e total.");return}
+      linhas.push({v:r2(vv),pa,pt,o:String(d["o_"+k]||"").trim()||"Parcela anterior"})}
+    if(!linhas.length){toast("Preencha pelo menos uma compra.");return}
+    if(!d.c){toast("Escolha o cartão.");return}
+    let g=d.g;if(g==="__novo"){g="PARCELAS ANTERIORES";if(!S.cfg.desp.some(x=>x.n===g)){S.cfg.desp.push({n:g,s:[]});S.cfg=ordenaCfg(S.cfg);if(!S.cfg.reco)S.cfg.reco={renda:0,cls:{}};S.cfg.reco.cls=Object.assign({},S.cfg.reco.cls,{[g]:"E"});saveCfg()}}
+    let n=0;for(const x of linhas){lancaParcelada({d:todayStr(),g,s:"",o:x.o,c:d.c,v:x.v,pa:x.pa,pt:x.pt});n+=x.pt-x.pa+1}
+    closeSheet();toast(linhas.length+" compra"+(linhas.length>1?"s":"")+" lançada"+(linhas.length>1?"s":"")+": "+n+" parcelas nas faturas.");render()}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
