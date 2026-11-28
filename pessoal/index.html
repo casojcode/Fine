@@ -960,11 +960,29 @@ function vFixos(){
     h+=`<button class="it" data-a="fixo" data-id="${f.id}"><div class="grow"><div class="t1">${esc(f.o)} ${st}${recorrente(f)?"":` <span class="pill w">varia</span>`}</div><div class="small muted">${esc(f.g+(f.s?" › "+f.s:""))} · dia ${f.dia} · ${esc((conta(f.c)||{}).n||"")}</div></div><div class="num ${f.t==="R"?"pos":""}">${recorrente(f)?"":"≈ "}${brl(valF(f))}</div></button>`}
   return h+`</div></div><div class="small muted">"Varia" = fixo não recorrente: cada mês entra com uma estimativa (média dos 3 últimos valores confirmados) até você informar o valor real.</div>`;
 }
+// meta sugerida por grupo: histórico (meses completos) + ajuste da regra 50/30/20 no que é variável
+function sugMetas(){
+  const B=baseReco();if(!B.n)return null;
+  const out={},SG=B.renda?sugestoes(B):{tot:{},lista:[]};
+  for(const x of SG.lista){const alvo=B.renda*ALVO[x.c],media=Math.ceil(x.media/10)*10;
+    const orig=x.atual&&x.sug===x.atual?(SG.tot[x.c]>alvo?"sua meta, mais rígida, foi mantida":"dentro da regra: sua meta foi mantida"):SG.tot[x.c]>alvo&&x.sug<media?"ajustada pela 50/30/20":"pelo histórico";
+    out[x.g]={sug:x.sug,media:x.media,orig}}
+  for(const g in B.grp){if(out[g])continue;const x=B.grp[g];if(x.tot<=0)continue;
+    out[g]={sug:Math.ceil(x.tot/10)*10,media:x.tot,orig:x.tot-x.fixo<10?"só fixos e parcelas":"pelo histórico"}}
+  return {B,out};
+}
 function vMetas(){
-  const med={};for(let k=1;k<=3;k++)for(const i of getMes(addM(CUR,-k)).itens)if(i.t==="D")med[i.g]=(med[i.g]||0)+i.v/3;
+  const R=sugMetas(),SM=R?R.out:{};
   const soma=S.cfg.desp.reduce((a,g)=>a+(+S.cfg.metas[g.n]||0),0);
-  let h=`<div class="small muted">Teto mensal de cada grupo. Deixe em branco para não acompanhar. Total das metas: <b>${brl0(soma)}</b>.</div><div class="card">`;
-  S.cfg.desp.forEach((g,k)=>{h+=`<div class="row"><div class="grow"><div>${esc(g.n)}</div>${med[g.n]?`<div class="small muted">média 3 meses: ${brl0(med[g.n])}</div>`:""}</div><input id="mt-${k}" type="text" inputmode="decimal" style="width:120px;text-align:right" data-meta="${esc(g.n)}" placeholder="sem meta" value="${numIn(S.cfg.metas[g.n])}"></div>`});
+  const difere=g=>SM[g]&&Math.abs(SM[g].sug-(+S.cfg.metas[g]||0))>=10;
+  const nDif=S.cfg.desp.filter(g=>difere(g.n)).length;
+  let h=`<div class="small muted">Teto mensal de cada grupo. Deixe em branco para não acompanhar. Total das metas: <b>${brl0(soma)}</b>.</div>`;
+  h+=R?`<div class="card"><div class="small muted">Sugestão automática: parte da sua média de ${R.B.n===1?"1 mês completo":R.B.n+" meses completos"} desde o início do controle${R.B.renda?` e, onde necessidades ou desejos passam da regra 50/30/20, corta até 15% da parte variável (renda considerada: ${brl0(R.B.renda)})`:""}. Fixos e parcelas não são cortados.</div>
+    ${nDif?`<button class="btn pri" data-a="aplMetas">Aplicar todas as sugestões (${nDif})</button>`:`<div class="small pos">Suas metas já estão de acordo com as sugestões.</div>`}</div>`
+   :`<div class="card"><div class="small muted">As metas sugeridas aparecem quando o primeiro mês completo terminar${fracMes(inicioMes())<1?` (${mLab(addM(inicioMes(),1))})`:""}. Elas usam os seus lançamentos desde o início do controle (${dataBR(inicioCtl())}).</div></div>`;
+  h+=`<div class="card">`;
+  S.cfg.desp.forEach((g,k)=>{const x=SM[g.n];
+    h+=`<div class="row"><div class="grow"><div>${esc(g.n)}</div>${x?`<div class="small muted">média ${brl0(x.media)} · sugerida <b>${brl0(x.sug)}</b> <span class="small">(${x.orig})</span></div>`:""}${difere(g.n)?`<button class="btn lnk" style="padding:2px 0" data-a="aplMeta" data-v="${esc(g.n)}">Aplicar ${brl0(x.sug)}</button>`:""}</div><input id="mt-${k}" type="text" inputmode="decimal" style="width:120px;text-align:right" data-meta="${esc(g.n)}" placeholder="sem meta" value="${numIn(S.cfg.metas[g.n])}"></div>`});
   return h+`</div>`;
 }
 const PROTEGIDOS=["DÍVIDAS","ANTECIPAÇÃO"];
@@ -1469,6 +1487,8 @@ document.addEventListener("click",e=>{
   else if(a==="abrirFilt")openSheet("filt",{});
   else if(a==="ftipo"){S.filt.t=v;render()}
   else if(a==="rmFilt"){const F0=S.filt;if(v==="t")F0.t="";else if(v==="g"){F0.g="";F0.s=[]}else if(v==="c")F0.c="";else if(v.startsWith("s:"))F0.s=F0.s.filter(x=>x!==v.slice(2));render()}
+  else if(a==="aplMeta"){const R=sugMetas();if(R&&R.out[v]){S.cfg.metas[v]=R.out[v].sug;saveCfg();toast("Meta de "+v+": "+brl0(R.out[v].sug)+".");render()}}
+  else if(a==="aplMetas"){const R=sugMetas();if(R){let n=0;for(const g of S.cfg.desp){const x=R.out[g.n];if(x&&Math.abs(x.sug-(+S.cfg.metas[g.n]||0))>=10){S.cfg.metas[g.n]=x.sug;n++}}saveCfg();toast(n+" meta"+(n>1?"s":"")+" atualizada"+(n>1?"s":"")+".");render()}}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
