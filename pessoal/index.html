@@ -673,8 +673,8 @@ function vDividas(){
   // comprometido
   const rows=[];for(let k=1;k<=12;k++){const m=addM(CUR,k);const dv=ds.reduce((a,d)=>{const x=schedOf(d).find(q=>q.m===m);return a+(x?x.pago+(+d.enc||0):0)},0);rows.push({m,c:cf[m]||0,dv})}
   const mxc=Math.max(1,...rows.map(x=>x.c+x.dv));
-  if(rows.some(x=>x.c+x.dv>0)){h+=`<div class="card"><div class="row sp"><h2>Já comprometido nos próximos meses</h2></div><div class="small"><span style="color:var(--accent)">■</span> dívidas <span style="color:var(--warn)">■</span> parcelas de cartão</div>`;
-    for(const x of rows){if(!(x.c+x.dv))continue;h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x.m)}</span><div class="grow" style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)"><i style="width:${x.dv/mxc*100}%;background:var(--accent)"></i><i style="width:${x.c/mxc*100}%;background:var(--warn)"></i></div><span class="num small" style="width:84px;text-align:right">${brl0(x.c+x.dv)}</span></div>`}
+  if(rows.some(x=>x.c+x.dv>0)){h+=`<div class="card"><div class="row sp"><h2>Já comprometido nos próximos meses</h2></div><div class="small"><span style="color:var(--neg)">■</span> dívidas <span style="color:var(--warn)">■</span> parcelas de cartão</div>`;
+    for(const x of rows){if(!(x.c+x.dv))continue;h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x.m)}</span><div class="grow" style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)"><i style="width:${x.dv/mxc*100}%;background:var(--neg)"></i><i style="width:${x.c/mxc*100}%;background:var(--warn)"></i></div><span class="num small" style="width:84px;text-align:right">${brl0(x.c+x.dv)}</span></div>`}
     h+=`</div>`}
   // plano de quitação
   if(ds.some(d=>saldoAt(d,CUR)>0)){
