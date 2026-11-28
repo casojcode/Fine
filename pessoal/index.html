@@ -518,7 +518,7 @@ function tilesMes(m){const its=itemsOf(m),rec=tot(its,"R"),desp=tot(its,"D"),sal
 /* ---------- início do controle ---------- */
 // data a partir da qual os lançamentos estão completos: escolhida em Mais ou o primeiro lançamento feito à mão
 var _ini; // recalculado a cada tela (render)
-function inicioAuto(){if(_ini!==undefined)return _ini;let min=null;for(const m in S.meses)for(const i of S.meses[m].itens)if(manual(i)&&i.d&&(!min||i.d<min))min=i.d;return _ini=min}
+function inicioAuto(){if(_ini!==undefined)return _ini;let min=null;for(const m in S.meses)for(const i of S.meses[m].itens)if(manual(i)&&!i.pt&&i.d&&(!min||i.d<min))min=i.d;return _ini=min} // parceladas ficam de fora: costumam levar a data da compra antiga
 const inicioCtl=()=>(S.cfg&&S.cfg.inicioData)||inicioAuto()||todayStr();
 const inicioMes=()=>ymOf(inicioCtl());
 const diasMes=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
@@ -725,7 +725,7 @@ function vMais(){
 </div>
   <div class="card"><h2>Início do controle</h2>
     <div class="small muted">A partir desta data seus lançamentos estão completos. Orçado x realizado, médias, dicas e projeções só consideram o período depois dela.</div>
-    <div class="row sp"><span>${dataBR(inicioCtl())}</span><span class="pill">${S.cfg.inicioData?"escolhida":"automática: 1º lançamento"}</span></div>
+    <div class="row sp"><span>${dataBR(inicioCtl())}</span><span class="pill">${S.cfg.inicioData?"escolhida":"automática: 1º lançamento à vista"}</span></div>
     <label class="fld">Escolher outra data<input id="ini-d" type="date" value="${esc(inicioCtl())}"></label>
     <div class="row wrap"><button class="btn" data-a="iniSave">Salvar data</button>${S.cfg.inicioData?`<button class="btn lnk" data-a="iniAuto">Usar automático</button>`:""}</div>
     ${S.cfg.inicioData&&inicioAuto()&&inicioAuto()<S.cfg.inicioData?`<div class="banner">Há lançamentos desde ${dataBR(inicioAuto())}, antes do início escolhido. <button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(inicioAuto())}</button></div>`:""}</div>
@@ -859,18 +859,20 @@ function vRel(){
     h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><div class="grow bar"><i class="${tx!==null&&tx<0?"over":""}" style="width:${tx===null?0:Math.min(Math.abs(tx),1)*100}%"></i></div><span class="num small ${tx!==null&&tx<0?"neg":""}" style="width:110px;text-align:right">${tx===null?"sem receita":brl0(r-d)+" · "+Math.round(tx*100)+"%"}</span></div>`}
   h+=`</div>`;
   P.sobra=h;h="";
-  // 5. orçado x realizado no ano
+  // 5. orçado x realizado mês a mês (desde o início do controle, no ano do mês escolhido)
   const lim=ano+"-12"<CUR?ano+"-12":CUR;const ms=[];for(let x=ano+"-01";x<=lim;x=addM(x,1))if(fracMes(x)>0&&getMes(x).itens.length)ms.push(x);
-  const fr0=ms.reduce((a,x)=>a+fracMes(x),0); // meses de orçamento (o mês de início conta só a parte depois da data)
-  const real={};for(const x of ms)for(const i of getMes(x).itens)if(i.t==="D"&&noControle(i))real[i.g]=(real[i.g]||0)+i.v;
-  const gs=[...new Set([...S.cfg.desp.map(g=>g.n),...Object.keys(real)])].filter(g=>real[g]||S.cfg.metas[g]);
-  let tO=0,tR=0;
-  h+=`<div class="card"><h2>Orçado e realizado · ${ano}</h2>`;
+  const comMeta=g=>(+S.cfg.metas[g]||0)>0,metaTot=Object.keys(S.cfg.metas||{}).filter(comMeta).reduce((a,g)=>a+(+S.cfg.metas[g]),0);
+  h+=`<div class="card"><h2>Orçado e realizado por mês</h2>`;
   if(!ms.length)h+=`<div class="empty">Sem lançamentos em ${ano} desde o início do controle (${dataBR(inicioCtl())}).</div>`;
-  else{h+=`<div class="small muted">Desde o início do controle, ${dataBR(inicioCtl())}: ${ms.length===1?mLabS(ms[0]):mLabS(ms[0])+" a "+mLabS(ms.at(-1))}. Orçado = meta mensal × ${fr0.toLocaleString("pt-BR",{maximumFractionDigits:1})} ${fr0>1?"meses":"mês"}${fracMes(ms[0])<1?` (${mLabS(ms[0])} conta só a partir do dia ${+inicioCtl().slice(8,10)})`:""}.</div><div style="overflow-x:auto"><table><tr><th>Grupo</th><th>Orçado</th><th>Realizado</th><th>Diferença</th></tr>`;
-    for(const g of gs){const o=(+S.cfg.metas[g]||0)*fr0,r=real[g]||0;tO+=o;tR+=r;
-      h+=`<tr><td>${esc(g)}</td><td class="num">${o?n0(o):"—"}</td><td class="num">${n0(r)}</td><td class="num ${o&&r>o?"neg":o?"pos":""}">${o?n0(o-r):"—"}</td></tr>`}
-    h+=`<tr><td><b>Total</b></td><td class="num"><b>${n0(tO)}</b></td><td class="num"><b>${n0(tR)}</b></td><td class="num ${tR>tO?"neg":"pos"}"><b>${n0(tO-tR)}</b></td></tr></table></div><div class="small muted">Valores em R$. Diferença positiva = gastou menos que o orçado.</div>`}
+  else if(!metaTot)h+=`<div class="empty">Defina metas por grupo (Mais › Metas por grupo) para comparar o orçado com o realizado.</div>`;
+  else{let tO=0,tR=0,tF=0;
+    h+=`<div class="small muted">Desde o início do controle, ${dataBR(inicioCtl())}. Orçado = soma das metas (${brl0(metaTot)}/mês)${fracMes(ms[0])<1?`; ${mLabS(ms[0])} conta só a partir do dia ${+inicioCtl().slice(8,10)}`:""}. Toque no mês para ver os grupos.</div>
+    <div style="overflow-x:auto"><table><tr><th>Mês</th><th>Orçado</th><th>Realizado</th><th>Diferença</th></tr>`;
+    for(const x of ms.slice().reverse()){const o=metaTot*fracMes(x);let r=0,f=0;for(const i of getMes(x).itens)if(i.t==="D"&&noControle(i)){if(comMeta(i.g))r+=i.v;else f+=i.v}
+      tO+=o;tR+=r;tF+=f;
+      h+=`<tr data-a="verMes" data-v="${x}" style="cursor:pointer"><td style="white-space:nowrap">${mLabS(x)}${x===S.month?" ●":""}</td><td class="num">${n0(o)}</td><td class="num">${n0(r)}</td><td class="num ${r>o?"neg":"pos"}">${n0(o-r)}</td></tr>`}
+    if(ms.length>1)h+=`<tr><td><b>Total</b></td><td class="num"><b>${n0(tO)}</b></td><td class="num"><b>${n0(tR)}</b></td><td class="num ${tR>tO?"neg":"pos"}"><b>${n0(tO-tR)}</b></td></tr>`;
+    h+=`</table></div><div class="small muted">Valores em R$. Realizado = gastos nos grupos com meta; diferença positiva = gastou menos que o orçado.${tF>0?` Fora do orçamento (grupos sem meta): ${brl0(tF)} no período.`:""}</div>`}
   h+=`</div>`;
   P.orc=h;h="";
   // 6. para onde vai o dinheiro
@@ -1404,6 +1406,7 @@ document.addEventListener("click",e=>{
   if(a==="goplan"){S.tab="planejar";S.plan=v;S.sub=null;try{location.hash="planejar"}catch(x){}render();$("main").scrollTop=0;return}
   if(a==="tab"){S.tab=v;S.sub=null;try{location.hash=v}catch(x){}render();$("main").scrollTop=0}
   else if(a==="mes"){S.month=addM(S.month,+v);render()}
+  else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
   else if(a==="edit"){let it=findItem(b.dataset.m,b.dataset.id),virt=false;
