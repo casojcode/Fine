@@ -527,14 +527,16 @@ function fracMes(m){const d=inicioCtl(),im=ymOf(d);if(m<im)return 0;if(m>im)retu
 const noControle=i=>!i.d||i.d>=inicioCtl();
 // até `max` meses fechados e completos antes de `ate`, do mais recente para o mais antigo
 function mesesCompletos(ate,max){const out=[];for(let x=addM(ate,-1);out.length<max;x=addM(x,-1)){if(fracMes(x)<1)break;out.push(x)}return out}
+// 6 meses até o mês escolhido; se o controle começou depois, a janela começa no início e avança a partir dele
+function janela6(m){let a=addM(m,-5);const im=inicioMes();if(a<im)a=im;const out=[];for(let k=0;k<6;k++)out.push(addM(a,k));return out}
 function grafico6(m){
-  const ms=[];for(let k=5;k>=0;k--)ms.push(addM(m,-k));
-  const dat=ms.map(x=>{const it=itemsOf(x).filter(noControle),antes=fracMes(x)===0;return {m:x,antes,r:antes?0:tot(it,"R"),d:antes?0:tot(it,"D")}});
+  const ms=janela6(m);
+  const dat=ms.map(x=>{const it=itemsOf(x).filter(noControle);return {m:x,fut:x>CUR,r:tot(it,"R"),d:tot(it,"D")}});
   const mx=Math.max(1,...dat.map(x=>Math.max(x.r,x.d)));const W=320,H=120,bw=16;
   let svg=`<svg viewBox="0 0 ${W} ${H+34}" width="100%" role="img" aria-label="Receitas e despesas dos últimos 6 meses"><text x="0" y="10">${brl0(mx)}</text><line x1="0" y1="14" x2="${W}" y2="14" stroke="var(--line)"/><line x1="0" y1="${H+14}" x2="${W}" y2="${H+14}" stroke="var(--line)"/>`;
-  dat.forEach((x,k)=>{const cx=28+k*((W-56)/5);if(x.antes){svg+=`<text x="${cx}" y="${H+6}" text-anchor="middle" font-size="9" opacity=".5">antes</text><text x="${cx}" y="${H+28}" text-anchor="middle" opacity=".5">${mLabS(x.m)}</text>`;return}const hr=x.r/mx*H,hd=x.d/mx*H;
-    svg+=`<rect x="${cx-bw-1}" y="${H+14-hr}" width="${bw}" height="${hr}" rx="2" fill="var(--pos)"/><rect x="${cx+1}" y="${H+14-hd}" width="${bw}" height="${hd}" rx="2" fill="var(--neg)"/><text x="${cx}" y="${H+28}" text-anchor="middle">${mLabS(x.m)}</text>`});
-  return `<div class="card"><div class="row sp"><h2>Receitas e despesas · 6 meses</h2><span class="small"><span class="pos">■</span> receitas <span class="neg">■</span> despesas</span></div>${svg}</svg></div>`;
+  dat.forEach((x,k)=>{const cx=28+k*((W-56)/5);const hr=x.r/mx*H,hd=x.d/mx*H,op=x.fut?' fill-opacity=".45"':"";
+    svg+=`<rect x="${cx-bw-1}" y="${H+14-hr}" width="${bw}" height="${hr}" rx="2" fill="var(--pos)"${op}/><rect x="${cx+1}" y="${H+14-hd}" width="${bw}" height="${hd}" rx="2" fill="var(--neg)"${op}/><text x="${cx}" y="${H+28}" text-anchor="middle"${x.fut?' opacity=".6"':""}>${mLabS(x.m)}</text>`});
+  return `<div class="card"><div class="row sp"><h2>Receitas e despesas · 6 meses</h2><span class="small"><span class="pos">■</span> receitas <span class="neg">■</span> despesas</span></div>${svg}</svg>${dat.some(x=>x.fut)?`<div class="small muted">Barras apagadas = meses futuros, só com fixos, parcelas e dívidas já previstos.</div>`:""}</div>`;
 }
 // Próximos vencimentos (10 dias a partir de hoje): faturas de cartão não pagas, fixos e parcelas de dívidas
 function vencimentos(){
@@ -854,9 +856,10 @@ function vRel(){
   P.econ="";
   // 4. quanto sobrou da renda
   h+=`<div class="card"><h2>Quanto sobrou da renda · 6 meses</h2>`;
-  for(let k=5;k>=0;k--){const x=addM(m,-k);if(fracMes(x)===0){h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><span class="small muted grow">antes do início do controle</span></div>`;continue}
+  for(const x of janela6(m)){
     const t=itemsOf(x).filter(noControle),r=tot(t,"R"),d=tot(t,"D");const tx=r>0?(r-d)/r:null;
-    h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><div class="grow bar"><i class="${tx!==null&&tx<0?"over":""}" style="width:${tx===null?0:Math.min(Math.abs(tx),1)*100}%"></i></div><span class="num small ${tx!==null&&tx<0?"neg":""}" style="width:110px;text-align:right">${tx===null?"sem receita":brl0(r-d)+" · "+Math.round(tx*100)+"%"}</span></div>`}
+    h+=`<div class="row"${x>CUR?' style="opacity:.6"':""}><span class="small" style="width:52px">${mLabS(x)}${x>CUR?"*":""}</span><div class="grow bar"><i class="${tx!==null&&tx<0?"over":""}" style="width:${tx===null?0:Math.min(Math.abs(tx),1)*100}%"></i></div><span class="num small ${tx!==null&&tx<0?"neg":""}" style="width:110px;text-align:right">${tx===null?"sem receita":brl0(r-d)+" · "+Math.round(tx*100)+"%"}</span></div>`}
+  if(janela6(m).some(x=>x>CUR))h+=`<div class="small muted">* previsto: só fixos, parcelas e dívidas.</div>`;
   h+=`</div>`;
   P.sobra=h;h="";
   // 5. orçado x realizado mês a mês (desde o início do controle, no ano do mês escolhido)
