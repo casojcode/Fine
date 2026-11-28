@@ -310,7 +310,7 @@ const DEF={v:1,
   metas:{},contas:[{id:"pix",n:"Pix / Débito",tipo:"conta"},{id:"din",n:"Dinheiro",tipo:"conta"},{id:"cartao1",n:"Cartão",tipo:"cartao",fech:0,venc:0}],
   fixos:[],dividas:[]};
 const CUR=ymOf(todayStr());
-const S={db:null,user:"",login:false,loginErr:"",err:"",started:"",cfg:null,meses:{},ready:false,mem:false,slow:false,tab:"lancar",plan:"orcamento",sub:null,month:CUR,sheet:null,filt:{c:"",t:""},plano:{extra:"",estr:"juros"},got:{cfg:false,meses:false}};
+const S={db:null,user:"",login:false,loginErr:"",err:"",started:"",cfg:null,meses:{},ready:false,mem:false,slow:false,tab:"lancar",plan:"orcamento",sub:null,month:CUR,sheet:null,filt:{c:"",t:"",g:"",s:[],p:"mes"},plano:{extra:"",estr:"juros"},got:{cfg:false,meses:false}};
 let F=newForm();
 function newForm(keep){return {t:"D",v:"",g:"",s:"",c:keep?keep.c:"",d:keep?keep.d:todayStr(),o:"",parc:false,pa:"1",pt:"",modo:"total",fat:"",moreG:false,moreS:false}}
 const conta=id=>(S.cfg.contas||[]).find(c=>c.id===id);
@@ -487,21 +487,44 @@ function doLancar(){
   F=newForm(F);toast(msg);render();
 }
 
+const PERIODOS=[["mes","Mês escolhido"],["3","Últimos 3 meses"],["6","Últimos 6 meses"],["ano","Ano do mês escolhido"],["ini","Desde o início do controle"]];
+function mesesPeriodo(m,p){
+  if(p==="3"||p==="6"){const n=+p,out=[];for(let k=n-1;k>=0;k--)out.push(addM(m,-k));return out}
+  let a=p==="ano"?m.slice(0,4)+"-01":p==="ini"?inicioMes():m;if(p==="ini"&&a>m)a=m;
+  const out=[];for(let x=a;x<=m;x=addM(x,1))out.push(x);return out;
+}
 function vExtrato(){
-  const m=S.month;let its=itemsOf(m);
-  const c=S.filt.c?conta(S.filt.c):null;
-  if(c)its=its.filter(i=>i.c===c.id);
-  if(S.filt.t)its=its.filter(i=>i.t===S.filt.t);
-  its.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.ts||0)-(a.ts||0));
-  let h=`<div class="row"><label class="fld">Forma de pagamento<select id="x-c" data-sc="filt" data-k="c" data-r="1">${opt("","Todas",S.filt.c)}${S.cfg.contas.map(x=>opt(x.id,x.n,S.filt.c)).join("")}</select></label>
-  <label class="fld">Tipo<select id="x-t" data-sc="filt" data-k="t" data-r="1">${opt("","Tudo",S.filt.t)}${opt("D","Despesas",S.filt.t)}${opt("R","Receitas",S.filt.t)}</select></label></div>`;
-  if(c&&c.tipo==="cartao"){const fd=fatDates(c,m);const paga=(getMes(m).pagas||{})[c.id];
+  const F0=S.filt;F0.s=F0.s||[];F0.p=F0.p||"mes";
+  const m=S.month,ms=mesesPeriodo(m,F0.p),varios=ms.length>1;
+  const c=F0.c?conta(F0.c):null;
+  // grupos possíveis conforme o tipo
+  const gl=F0.t==="R"?S.cfg.rec.map(g=>g.n):F0.t==="D"?S.cfg.desp.map(g=>g.n):[...new Set([...S.cfg.desp,...S.cfg.rec].map(g=>g.n))].sort(cmpTxt);
+  if(F0.g&&!gl.includes(F0.g)){F0.g="";F0.s=[]}
+  const gObj=F0.g?[...(F0.t!=="R"?S.cfg.desp:[]),...(F0.t!=="D"?S.cfg.rec:[])].find(x=>x.n===F0.g):null;
+  const subs=gObj?gObj.s.slice().sort(cmpTxt):[];F0.s=F0.s.filter(x=>subs.includes(x));
+  const filtra=i=>(!c||i.c===c.id)&&(!F0.t||i.t===F0.t)&&(!F0.g||i.g===F0.g)&&(!F0.s.length||F0.s.includes(i.s));
+  const por=ms.map(x=>({m:x,its:itemsOf(x).filter(filtra)}));
+  const its=por.flatMap(x=>x.its);
+  const ativos=[F0.t,F0.g,F0.c,F0.p!=="mes"?1:""].filter(Boolean).length;
+  let h=`<div class="card"><div class="row sp"><h2>Filtros</h2>${ativos?`<button class="btn lnk" data-a="limparFilt">Limpar</button>`:""}</div>
+  <div class="row"><label class="fld">Tipo<select id="x-t" data-sc="filt" data-k="t" data-r="1">${opt("","Tudo",F0.t)}${opt("D","Despesas",F0.t)}${opt("R","Receitas",F0.t)}</select></label>
+  <label class="fld">Grupo<select id="x-g" data-sc="filt" data-k="g" data-r="1">${opt("","Todos",F0.g)}${gl.map(n=>opt(n,n,F0.g)).join("")}</select></label></div>
+  ${subs.length?`<div class="small muted">Subgrupos (toque para escolher um ou mais)</div><div class="chips"><button class="chip" data-a="fsub" data-v="" aria-pressed="${!F0.s.length}">Todos</button>${subs.map(x=>`<button class="chip" data-a="fsub" data-v="${esc(x)}" aria-pressed="${F0.s.includes(x)}">${esc(x)}</button>`).join("")}</div>`:""}
+  <div class="row"><label class="fld">Período<select id="x-p" data-sc="filt" data-k="p" data-r="1">${PERIODOS.map(([k,l])=>opt(k,l,F0.p)).join("")}</select></label>
+  <label class="fld">Forma de pagamento<select id="x-c" data-sc="filt" data-k="c" data-r="1">${opt("","Todas",F0.c)}${S.cfg.contas.map(x=>opt(x.id,x.n,F0.c)).join("")}</select></label></div></div>`;
+  if(c&&c.tipo==="cartao"&&!varios&&!F0.g){const fd=fatDates(c,m);const paga=(getMes(m).pagas||{})[c.id];
     h+=`<div class="card"><div class="row sp"><div><h2>Fatura ${esc(c.n)} · ${mLab(m)}</h2><div class="small muted">${fd?`Fecha ${dLab(fd.fech)}${fd.venc?" · vence "+dLab(fd.venc):""}`:"Sem dia de fechamento cadastrado"}</div></div><b class="num" style="font-size:18px">${brl(tot(its,"D"))}</b></div>
     <label class="chk"><input id="x-paga" type="checkbox" data-a="paga" data-c="${c.id}" ${paga?"checked":""}> Fatura paga</label></div>`}
+  else if(varios){const soR=F0.t==="R"||(!F0.t&&its.length&&its.every(i=>i.t==="R")),v=soR?tot(its,"R"):tot(its,"D"),lbl=soR?"Receitas":"Despesas";
+    h+=`<div class="tiles"><div class="tile"><span>${lbl} no período</span><b class="${soR?"pos":"neg"}">${brl0(v)}</b></div><div class="tile"><span>Média por mês</span><b>${brl0(v/ms.length)}</b></div><div class="tile"><span>Lançamentos</span><b>${its.length}</b></div></div>
+    <div class="small muted">${mLabS(ms[0])} a ${mLabS(ms.at(-1))}${ms.some(x=>x>CUR)?" · meses futuros só com o previsto":""}.</div>`}
   else h+=`<div class="tiles"><div class="tile"><span>Receitas</span><b class="pos">${brl0(tot(its,"R"))}</b></div><div class="tile"><span>Despesas</span><b class="neg">${brl0(tot(its,"D"))}</b></div><div class="tile"><span>Saldo</span><b>${brl0(tot(its,"R")-tot(its,"D"))}</b></div></div>`;
-  if(!its.length)return h+`<div class="card"><div class="empty">Nenhum lançamento em ${mLab(m)}.</div></div>`;
-  let last="";h+=`<div class="card"><div>`;
-  for(const i of its){if(i.d!==last){last=i.d;h+=`<div class="day">${dLab(i.d)}${ymOf(i.d)!==m?" · compra de "+mLabS(ymOf(i.d)):""}</div>`}h+=itRow(i,m)}
+  if(!its.length)return h+`<div class="card"><div class="empty">Nenhum lançamento ${varios?"no período":"em "+mLab(m)} com esses filtros.</div></div>`;
+  h+=`<div class="card"><div>`;
+  for(const {m:x,its:li} of por.slice().reverse()){if(!li.length)continue;
+    li.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.ts||0)-(a.ts||0));
+    if(varios)h+=`<div class="row sp" style="margin-top:10px"><b>${mLab(x)}</b><span class="num small">${brl(li.reduce((a,i)=>a+i.v,0))}</span></div>`;
+    let last="";for(const i of li){if(i.d!==last){last=i.d;h+=`<div class="day">${dLab(i.d)}${ymOf(i.d)!==x?" · compra de "+mLabS(ymOf(i.d)):""}</div>`}h+=itRow(i,x)}}
   return h+`</div></div>`;
 }
 
@@ -1430,6 +1453,8 @@ document.addEventListener("click",e=>{
   else if(a==="mes"){S.month=addM(S.month,+v);render()}
   else if(a==="pagar"){const m=b.dataset.m,mes=clone(getMes(m));mes.pagas=Object.assign({},mes.pagas);if(mes.pagas[v])delete mes.pagas[v];else mes.pagas[v]=true;saveMes(m,mes);render()}
   else if(a==="verPagas"){S.verPagas=!S.verPagas;render()}
+  else if(a==="fsub"){const F0=S.filt;if(!v)F0.s=[];else{const k=F0.s.indexOf(v);if(k>=0)F0.s.splice(k,1);else F0.s.push(v)}render()}
+  else if(a==="limparFilt"){S.filt={c:"",t:"",g:"",s:[],p:"mes"};render()}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
@@ -1458,7 +1483,7 @@ document.addEventListener("click",e=>{
   else if(a==="saveExtra")saveExtra();
   else if(a==="conta"){const c=conta(b.dataset.id);openSheet("conta",c?clone(c):{n:"",tipo:"cartao",fech:"",venc:""})}
   else if(a==="saveConta")saveConta();else if(a==="delConta")delConta();
-  else if(a==="verfat"){S.filt.c=b.dataset.id;S.filt.t="";S.tab="extrato";S.sub=null;render()}
+  else if(a==="verfat"){S.filt={c:b.dataset.id,t:"",g:"",s:[],p:"mes"};S.tab="extrato";S.sub=null;render()}
   else if(a==="addg")openSheet("nome",{titulo:"Novo grupo de "+(b.dataset.t==="R"?"receita":"despesa"),nome:"",t:b.dataset.t,g:-1});
   else if(a==="adds")openSheet("nome",{titulo:"Novos subgrupos em "+grupos(b.dataset.t)[+b.dataset.g].n,nome:"",t:b.dataset.t,g:+b.dataset.g});
   else if(a==="more"){if(b.dataset.k==="g")F.moreG=!F.moreG;else F.moreS=!F.moreS;render()}
