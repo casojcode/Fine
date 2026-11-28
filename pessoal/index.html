@@ -365,7 +365,7 @@ const tot=(its,t)=>its.filter(i=>i.t===t).reduce((a,i)=>a+(+i.v||0),0);
 /* ---------- renderização ---------- */
 const TABS=[["inicio","Início"],["extrato","Extrato"],["lancar","Lançar"],["planejar","Planejar"],["mais","Mais"]];
 const SUBS=[["orcamento","Orçamento"],["projecao","Projeção"],["economias","Economias"],["dividas","Dívidas"],["dicas","Dicas"]];
-function render(){
+function render(){_ini=undefined;
   schedCache=new Map();
   const ae=document.activeElement,aid=ae&&ae.id,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
   if(S.login||S.err){$("nav").innerHTML="";$("hdr").innerHTML="";$("main").innerHTML=S.err?`<div class="card" style="margin-top:24px"><h2>Não foi possível abrir</h2><div>${esc(S.err)}</div><button class="btn pri big" onclick="location.reload()">Tentar de novo</button></div>`:vLogin();renderSheet();return}
@@ -505,22 +505,34 @@ function vExtrato(){
 
 function gastoGrupos(m){const by={};for(const i of itemsOf(m))if(i.t==="D")by[i.g]=(by[i.g]||0)+i.v;
   const names=[...new Set([...S.cfg.desp.map(g=>g.n),...Object.keys(by)])].filter(n=>by[n]||S.cfg.metas[n]).sort((a,b)=>(by[b]||0)-(by[a]||0));return {by,names}}
-function barrasGrupos(m,names,by,comMedia){const prev={};if(comMedia)for(let k=1;k<=3;k++)for(const i of getMes(addM(m,-k)).itens)if(i.t==="D")prev[i.g]=(prev[i.g]||0)+i.v/3;
+function barrasGrupos(m,names,by,comMedia){const prev={};if(comMedia){const pm=mesesCompletos(m,3);for(const x of pm)for(const i of getMes(x).itens)if(i.t==="D")prev[i.g]=(prev[i.g]||0)+i.v/pm.length}
   let h="";for(const n of names){const v=by[n]||0,meta=+S.cfg.metas[n]||0;const mx=Math.max(v,meta)*1.08||1;
     h+=`<div><div class="row sp"><span>${esc(n)}</span><span class="num">${brl0(v)}${meta?` <span class="muted small">/ ${brl0(meta)}</span>`:""}</span></div>
     <div class="bar" style="margin:6px 0 2px"><i class="${meta&&v>meta?"over":""}" style="width:${v/mx*100}%"></i>${meta?`<u style="left:${meta/mx*100}%"></u>`:""}</div>
-    ${prev[n]?`<div class="small muted">média dos 3 meses anteriores: ${brl0(prev[n])}</div>`:""}</div>`}
+    ${prev[n]?`<div class="small muted">média dos meses anteriores: ${brl0(prev[n])}</div>`:""}</div>`}
   return h;}
 function tilesMes(m){const its=itemsOf(m),rec=tot(its,"R"),desp=tot(its,"D"),saldo=rec-desp;
   let h=`<div class="tiles"><div class="tile"><span>Receitas</span><b class="pos">${brl0(rec)}</b></div><div class="tile"><span>Despesas</span><b class="neg">${brl0(desp)}</b></div><div class="tile"><span>Saldo</span><b class="${saldo<0?"neg":""}">${brl0(saldo)}</b></div></div>`;
   if(m>CUR)h+=`<div class="small muted">Mês futuro: inclui fixos, parcelas e dívidas já previstos.</div>`;
   return h;}
+/* ---------- início do controle ---------- */
+// data a partir da qual os lançamentos estão completos: escolhida em Mais ou o primeiro lançamento feito à mão
+var _ini; // recalculado a cada tela (render)
+function inicioAuto(){if(_ini!==undefined)return _ini;let min=null;for(const m in S.meses)for(const i of S.meses[m].itens)if(manual(i)&&i.d&&(!min||i.d<min))min=i.d;return _ini=min}
+const inicioCtl=()=>(S.cfg&&S.cfg.inicioData)||inicioAuto()||todayStr();
+const inicioMes=()=>ymOf(inicioCtl());
+const diasMes=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
+// parte do mês coberta pelo controle: 0 antes do início, fração no mês de início, 1 depois
+function fracMes(m){const d=inicioCtl(),im=ymOf(d);if(m<im)return 0;if(m>im)return 1;const dia=+d.slice(8,10);return (diasMes(m)-dia+1)/diasMes(m)}
+const noControle=i=>!i.d||i.d>=inicioCtl();
+// até `max` meses fechados e completos antes de `ate`, do mais recente para o mais antigo
+function mesesCompletos(ate,max){const out=[];for(let x=addM(ate,-1);out.length<max;x=addM(x,-1)){if(fracMes(x)<1)break;out.push(x)}return out}
 function grafico6(m){
   const ms=[];for(let k=5;k>=0;k--)ms.push(addM(m,-k));
-  const dat=ms.map(x=>{const it=itemsOf(x);return {m:x,r:tot(it,"R"),d:tot(it,"D")}});
+  const dat=ms.map(x=>{const it=itemsOf(x).filter(noControle),antes=fracMes(x)===0;return {m:x,antes,r:antes?0:tot(it,"R"),d:antes?0:tot(it,"D")}});
   const mx=Math.max(1,...dat.map(x=>Math.max(x.r,x.d)));const W=320,H=120,bw=16;
   let svg=`<svg viewBox="0 0 ${W} ${H+34}" width="100%" role="img" aria-label="Receitas e despesas dos últimos 6 meses"><text x="0" y="10">${brl0(mx)}</text><line x1="0" y1="14" x2="${W}" y2="14" stroke="var(--line)"/><line x1="0" y1="${H+14}" x2="${W}" y2="${H+14}" stroke="var(--line)"/>`;
-  dat.forEach((x,k)=>{const cx=28+k*((W-56)/5);const hr=x.r/mx*H,hd=x.d/mx*H;
+  dat.forEach((x,k)=>{const cx=28+k*((W-56)/5);if(x.antes){svg+=`<text x="${cx}" y="${H+6}" text-anchor="middle" font-size="9" opacity=".5">antes</text><text x="${cx}" y="${H+28}" text-anchor="middle" opacity=".5">${mLabS(x.m)}</text>`;return}const hr=x.r/mx*H,hd=x.d/mx*H;
     svg+=`<rect x="${cx-bw-1}" y="${H+14-hr}" width="${bw}" height="${hr}" rx="2" fill="var(--pos)"/><rect x="${cx+1}" y="${H+14-hd}" width="${bw}" height="${hd}" rx="2" fill="var(--neg)"/><text x="${cx}" y="${H+28}" text-anchor="middle">${mLabS(x.m)}</text>`});
   return `<div class="card"><div class="row sp"><h2>Receitas e despesas · 6 meses</h2><span class="small"><span class="pos">■</span> receitas <span class="neg">■</span> despesas</span></div>${svg}</svg></div>`;
 }
@@ -573,7 +585,7 @@ const clsDe=g=>((S.cfg.reco||{}).cls||{})[g]||CLS_PAD[g]||"V";
 const ALVO={E:.5,V:.3,P:.2};
 function baseReco(){
   // meses completos recentes com lançamentos (até 3), para médias
-  const ms=[];for(let k=1;k<=6&&ms.length<3;k++){const m=addM(CUR,-k);if(getMes(m).itens.length)ms.push(m)}
+  const ms=mesesCompletos(CUR,3).filter(m=>getMes(m).itens.length);
   const n=ms.length;const grp={};let rec=0;
   for(const m of ms)for(const i of getMes(m).itens){if(i.t==="R"){rec+=i.v;continue}
     const g=grp[i.g]||(grp[i.g]={tot:0,fixo:0});g.tot+=i.v;if(comprometido(i))g.fixo+=i.v}
@@ -599,7 +611,7 @@ function sugestoes(B){
 }
 function vDicas(){
   const B=baseReco();let h="";
-  if(!B.n||!B.renda){return h+`<div class="card"><h2>Dicas</h2><div class="empty">As dicas usam os seus últimos meses de lançamentos e a sua renda. Lance pelo menos um mês completo, com as receitas, ou informe a renda.</div><button class="btn" data-a="recoCfg">Informar renda e classificar grupos</button></div>`}
+  if(!B.n||!B.renda){return h+`<div class="card"><h2>Dicas</h2><div class="empty">As dicas usam os meses completos desde o início do controle (${dataBR(inicioCtl())}) e a sua renda. Elas aparecem quando o primeiro mês completo terminar${fracMes(inicioMes())<1?" ("+mLab(addM(inicioMes(),1))+")":""}.</div><button class="btn" data-a="recoCfg">Informar renda e classificar grupos</button></div>`}
   const SG=sugestoes(B),R=B.renda;
   // 1. 50/30/20
   const real={E:SG.tot.E/R,V:SG.tot.V/R,P:Math.max(R-SG.tot.E-SG.tot.V,0)/R};
@@ -711,6 +723,12 @@ function vMais(){
   if(S.sub==="dividas")return back()+vDividas();
   return `<div class="card list">${[["cartoes","Cartões e contas"],["fixos","Lançamentos fixos"],["metas","Metas por grupo"],["cats","Grupos e subgrupos"]].map(([k,l])=>`<button class="go" data-a="sub" data-v="${k}"><span>${l}</span><span class="muted">›</span></button>`).join("")}
 </div>
+  <div class="card"><h2>Início do controle</h2>
+    <div class="small muted">A partir desta data seus lançamentos estão completos. Orçado x realizado, médias, dicas e projeções só consideram o período depois dela.</div>
+    <div class="row sp"><span>${dataBR(inicioCtl())}</span><span class="pill">${S.cfg.inicioData?"escolhida":"automática: 1º lançamento"}</span></div>
+    <label class="fld">Escolher outra data<input id="ini-d" type="date" value="${esc(inicioCtl())}"></label>
+    <div class="row wrap"><button class="btn" data-a="iniSave">Salvar data</button>${S.cfg.inicioData?`<button class="btn lnk" data-a="iniAuto">Usar automático</button>`:""}</div>
+    ${S.cfg.inicioData&&inicioAuto()&&inicioAuto()<S.cfg.inicioData?`<div class="banner">Há lançamentos desde ${dataBR(inicioAuto())}, antes do início escolhido. <button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(inicioAuto())}</button></div>`:""}</div>
   <div class="card"><h2>Aparência</h2><div class="subtabs">${TEMAS.map(([k,l])=>`<button data-a="tema" data-v="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join("")}</div></div>
   <div class="card list"><h2>Exportar e importar</h2>
   <button class="go" data-a="xlsAno"><span><span style="display:block">Excel completo</span><span class="small muted">Planilha do seu modelo: resumo, anual, dívidas e economias de um ano</span></span><span class="muted">.xlsx</span></button>
@@ -728,8 +746,7 @@ function estimativas(){ // gastos variáveis: média dos meses fechados desde o 
   const jaFixo=i=>fx.some(f=>f.t===i.t&&f.g===i.g&&((f.s&&f.s===i.s)||(f.o&&i.o&&f.o.toLowerCase()===i.o.toLowerCase())));
   const prevI=i=>comprometido(i)||jaFixo(i);
   // início do controle = primeiro mês fechado com gasto do dia a dia (meses só com parcelas não contam)
-  const ks=Object.keys(S.meses).filter(k=>k<CUR&&getMes(k).itens.some(i=>i.t==="D"&&!prevI(i))).sort();
-  const ini=S.cfg.inicio||ks[0]||CUR;
+  const im=inicioMes(),ini=fracMes(im)<1?addM(im,1):im; // primeiro mês completo do controle
   const ms=[];for(let k=1;k<=3;k++){const x=addM(CUR,-k);if(x>=ini)ms.push(x)}
   const n=ms.length,real={};let r=0;
   for(const x of ms)for(const i of getMes(x).itens){if(prevI(i))continue;if(i.t==="D")real[i.g]=(real[i.g]||0)+i.v;else r+=i.v}
@@ -837,25 +854,27 @@ function vRel(){
   P.econ="";
   // 4. quanto sobrou da renda
   h+=`<div class="card"><h2>Quanto sobrou da renda · 6 meses</h2>`;
-  for(let k=5;k>=0;k--){const x=addM(m,-k),t=itemsOf(x),r=tot(t,"R"),d=tot(t,"D");const tx=r>0?(r-d)/r:null;
+  for(let k=5;k>=0;k--){const x=addM(m,-k);if(fracMes(x)===0){h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><span class="small muted grow">antes do início do controle</span></div>`;continue}
+    const t=itemsOf(x).filter(noControle),r=tot(t,"R"),d=tot(t,"D");const tx=r>0?(r-d)/r:null;
     h+=`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><div class="grow bar"><i class="${tx!==null&&tx<0?"over":""}" style="width:${tx===null?0:Math.min(Math.abs(tx),1)*100}%"></i></div><span class="num small ${tx!==null&&tx<0?"neg":""}" style="width:110px;text-align:right">${tx===null?"sem receita":brl0(r-d)+" · "+Math.round(tx*100)+"%"}</span></div>`}
   h+=`</div>`;
   P.sobra=h;h="";
   // 5. orçado x realizado no ano
-  const lim=ano+"-12"<CUR?ano+"-12":CUR;const ms=[];for(let x=ano+"-01";x<=lim;x=addM(x,1))if(getMes(x).itens.length)ms.push(x);
-  const real={};for(const x of ms)for(const i of getMes(x).itens)if(i.t==="D")real[i.g]=(real[i.g]||0)+i.v;
+  const lim=ano+"-12"<CUR?ano+"-12":CUR;const ms=[];for(let x=ano+"-01";x<=lim;x=addM(x,1))if(fracMes(x)>0&&getMes(x).itens.length)ms.push(x);
+  const fr0=ms.reduce((a,x)=>a+fracMes(x),0); // meses de orçamento (o mês de início conta só a parte depois da data)
+  const real={};for(const x of ms)for(const i of getMes(x).itens)if(i.t==="D"&&noControle(i))real[i.g]=(real[i.g]||0)+i.v;
   const gs=[...new Set([...S.cfg.desp.map(g=>g.n),...Object.keys(real)])].filter(g=>real[g]||S.cfg.metas[g]);
   let tO=0,tR=0;
   h+=`<div class="card"><h2>Orçado e realizado · ${ano}</h2>`;
-  if(!ms.length)h+=`<div class="empty">Sem lançamentos em ${ano} até agora.</div>`;
-  else{h+=`<div class="small muted">${ms.length} ${ms.length===1?"mês":"meses"} com lançamentos (${mLabS(ms[0])} a ${mLabS(ms[ms.length-1])}). Orçado = meta mensal × ${ms.length}.</div><div style="overflow-x:auto"><table><tr><th>Grupo</th><th>Orçado</th><th>Realizado</th><th>Diferença</th></tr>`;
-    for(const g of gs){const o=(+S.cfg.metas[g]||0)*ms.length,r=real[g]||0;tO+=o;tR+=r;
+  if(!ms.length)h+=`<div class="empty">Sem lançamentos em ${ano} desde o início do controle (${dataBR(inicioCtl())}).</div>`;
+  else{h+=`<div class="small muted">Desde o início do controle, ${dataBR(inicioCtl())}: ${ms.length===1?mLabS(ms[0]):mLabS(ms[0])+" a "+mLabS(ms.at(-1))}. Orçado = meta mensal × ${fr0.toLocaleString("pt-BR",{maximumFractionDigits:1})} ${fr0>1?"meses":"mês"}${fracMes(ms[0])<1?` (${mLabS(ms[0])} conta só a partir do dia ${+inicioCtl().slice(8,10)})`:""}.</div><div style="overflow-x:auto"><table><tr><th>Grupo</th><th>Orçado</th><th>Realizado</th><th>Diferença</th></tr>`;
+    for(const g of gs){const o=(+S.cfg.metas[g]||0)*fr0,r=real[g]||0;tO+=o;tR+=r;
       h+=`<tr><td>${esc(g)}</td><td class="num">${o?n0(o):"—"}</td><td class="num">${n0(r)}</td><td class="num ${o&&r>o?"neg":o?"pos":""}">${o?n0(o-r):"—"}</td></tr>`}
     h+=`<tr><td><b>Total</b></td><td class="num"><b>${n0(tO)}</b></td><td class="num"><b>${n0(tR)}</b></td><td class="num ${tR>tO?"neg":"pos"}"><b>${n0(tO-tR)}</b></td></tr></table></div><div class="small muted">Valores em R$. Diferença positiva = gastou menos que o orçado.</div>`}
   h+=`</div>`;
   P.orc=h;h="";
   // 6. para onde vai o dinheiro
-  const sub={};let nm=0;for(let k=0;k<3;k++){const t=getMes(addM(m,-k)).itens;if(!t.length)continue;nm++;for(const i of t)if(i.t==="D"){const key=i.g+(i.s?" › "+i.s:"");sub[key]=(sub[key]||0)+i.v}}
+  const sub={};let nm=0;for(let k=0;k<3;k++){const x=addM(m,-k);if(fracMes(x)===0)break;const t=getMes(x).itens;if(!t.length)continue;nm++;for(const i of t)if(i.t==="D"&&noControle(i)){const key=i.g+(i.s?" › "+i.s:"");sub[key]=(sub[key]||0)+i.v}}
   const top=Object.entries(sub).map(([k,v])=>[k,v/Math.max(nm,1)]).sort((a,b)=>b[1]-a[1]).slice(0,10);
   h+=`<div class="card"><h2>Para onde vai o dinheiro</h2>`;
   if(!top.length)h+=`<div class="empty">Sem despesas nos 3 meses até ${mLab(m)}.</div>`;
@@ -864,7 +883,7 @@ function vRel(){
   h+=`</div>`;
   P.onde=h;h="";
   // 7. receitas por fonte
-  const fr={};let tr=0;for(const x of ms)for(const i of getMes(x).itens)if(i.t==="R"){const key=i.g+(i.s?" › "+i.s:"");fr[key]=(fr[key]||0)+i.v;tr+=i.v}
+  const fr={};let tr=0;for(const x of ms)for(const i of getMes(x).itens)if(i.t==="R"&&noControle(i)){const key=i.g+(i.s?" › "+i.s:"");fr[key]=(fr[key]||0)+i.v;tr+=i.v}
   h+=`<div class="card"><h2>Receitas por fonte · ${ano}</h2>`;
   const fl=Object.entries(fr).sort((a,b)=>b[1]-a[1]);
   if(!fl.length)h+=`<div class="empty">Sem receitas lançadas em ${ano}.</div>`;
@@ -1374,6 +1393,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="f-v")
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==="iniSave"){const v=($("ini-d")||{}).value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")){toast("Escolha uma data.");return}S.cfg.inicioData=v;saveCfg();toast("Início do controle: "+dataBR(v)+".");render();return}
+  if(a==="iniAuto"){delete S.cfg.inicioData;saveCfg();toast("Início automático: "+dataBR(inicioCtl())+".");render();return}
+  if(a==="iniAntecipa"){S.cfg.inicioData=inicioAuto();saveCfg();toast("Início do controle: "+dataBR(S.cfg.inicioData)+".");render();return}
   if(a==="tema"){aplicaTema(v);render();return}
   if(a==="recoCfg"){const d={renda:numIn((S.cfg.reco||{}).renda)};S.cfg.desp.forEach((g,ix)=>d["cls_"+ix]=clsDe(g.n));openSheet("reco",d);return}
   if(a==="saveReco"){const d=S.sheet.d,cls={};S.cfg.desp.forEach((g,ix)=>cls[g.n]=d["cls_"+ix]||"V");S.cfg.reco={renda:r2(parseVal(d.renda)),cls};saveCfg();closeSheet();toast("Dicas ajustadas.");render();return}
