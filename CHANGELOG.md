@@ -17,6 +17,7 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Extrato redesenhado: período em botões (Mês, 3M, 6M, Ano, Tudo) ligado ao seletor do topo, que mostra o intervalo e anda no tamanho do período; filtros ativos em chips com ✕ e botão Filtrar que abre uma folha com tipo, grupo, subgrupos e forma de pagamento.
 - Extrato com filtros de tipo, grupo, subgrupos (um ou mais), período (mês, 3, 6 meses, ano, desde o início) e forma de pagamento; em períodos longos mostra total, média por mês e subtotal de cada mês.
 - Início › Contas do mês: fixos, parcelas de dívidas e faturas de cartão do mês, com botão Paguei, aviso de atrasada e total pago; pagas ficam recolhidas. Próximos 10 dias ignora o que já foi pago.
 - Dívidas cadastradas pelo contrato passam a lançar a parcela do mês atual (e de todo mês desde o início do controle), não só a partir do mês seguinte.
