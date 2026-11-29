@@ -17,6 +17,7 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Botão voltar do Android: fecha a folha aberta (como Cancelar) e volta das páginas de Mais; da primeira aba, volta para Lançar.
 - Mais › Cartões: ferramenta temporária para mover parcelas antigas para PARCELAS ANTERIORES (usada uma vez e removida).
 - Mais › Cartões: Lançar parcelas da fatura em andamento, várias compras de uma vez (parcela, atual e total), no grupo escolhido ou em PARCELAS ANTERIORES (criado como necessidade).
 - Dívidas descontadas em folha: escolha de qual receita sai o desconto; depois da última parcela, a projeção prevê o valor de volta como receita e o Início avisa para atualizar o salário (com valor sugerido) ou ignorar.

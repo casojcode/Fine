@@ -1054,8 +1054,10 @@ function excluirSub(t,gn,old){
 }
 
 /* ---------- folhas (formulários de edição) ---------- */
-function openSheet(type,d){S.sheet={type,d};renderSheet()}
-function closeSheet(){S.sheet=null;renderSheet()}
+// botão voltar do Android: cada folha aberta e cada página de Mais ganham uma entrada no histórico do navegador
+function pushNav(k){try{history.pushState({fine:k},"")}catch(e){}}
+function openSheet(type,d){if(!S.sheet&&!S.sheetHist){pushNav("sheet");S.sheetHist=true}S.sheet={type,d};renderSheet()}
+function closeSheet(viaVoltar){S.sheet=null;renderSheet();if(S.sheetHist){S.sheetHist=false;if(!viaVoltar){S.skipPop=true;try{history.back()}catch(e){S.skipPop=false}}}}
 const sin=(id,k,l,v,extra)=>`<label class="fld">${l}<input id="${id}" data-sc="sh" data-k="${k}" value="${esc(v==null?"":v)}" ${extra||'type="text"'}></label>`;
 function renderSheet(){
   const el=$("sheet"),sh=S.sheet;if(!sh||!S.cfg){el.classList.remove("on");$("box").innerHTML="";return}
@@ -1511,7 +1513,7 @@ document.addEventListener("click",e=>{
   if(a==="applyReco"){const SG=sugestoes(baseReco());let n=0;for(const x of SG.lista)if(Math.abs(x.sug-x.atual)>=10){S.cfg.metas[x.g]=x.sug;n++}saveCfg();toast(n+" meta"+(n>1?"s":"")+" atualizada"+(n>1?"s":"")+".");render();return}
   if(a==="plan"){S.plan=v;render();$("main").scrollTop=0;return}
   if(a==="goplan"){S.tab="planejar";S.plan=v;S.sub=null;try{location.hash="planejar"}catch(x){}render();$("main").scrollTop=0;return}
-  if(a==="tab"){S.tab=v;S.sub=null;try{location.hash=v}catch(x){}render();$("main").scrollTop=0}
+  if(a==="tab"){S.tab=v;S.sub=null;S.subHist=false;try{location.hash=v}catch(x){}render();$("main").scrollTop=0}
   else if(a==="mes"){S.month=addM(S.month,+v);render()}
   else if(a==="pagar"){const m=b.dataset.m,mes=clone(getMes(m));mes.pagas=Object.assign({},mes.pagas);if(mes.pagas[v])delete mes.pagas[v];else mes.pagas[v]=true;saveMes(m,mes);render()}
   else if(a==="verPagas"){S.verPagas=!S.verPagas;render()}
@@ -1548,7 +1550,7 @@ document.addEventListener("click",e=>{
     if(it)openSheet("item",{...clone(it),virt,v:numIn(it.v),m:b.dataset.m,m0:b.dataset.m,fixoOn:false,fixoFim:"",fixoRec:it.fx?((S.cfg.fixos.find(x=>x.id===it.fx)||{}).rec!==false):true,fixoValFut:false,fixoEnc:false,prox:false})}
   else if(a==="saveItem")saveItem();else if(a==="delItem")delItem(v);
   else if(a==="close")closeSheet();
-  else if(a==="sub"){S.sub=v||null;render();$("main").scrollTop=0}
+  else if(a==="sub"){if(!v&&S.subHist){history.back();return}if(v&&!S.subHist){pushNav("sub");S.subHist=true}S.sub=v||null;render();$("main").scrollTop=0}
   else if(a==="estr"){S.plano.estr=v;render()}
   else if(a==="shset"&&b.dataset.k==="un"&&S.sheet&&S.sheet.type==="divida"){setUn(S.sheet.d,v);S.sheet.d.unAuto=false;renderSheet()}
   else if(a==="shset"){S.sheet.d[b.dataset.k]=v;if(b.dataset.k==="t"){S.sheet.d.g="";S.sheet.d.s=""}renderSheet()}
@@ -1623,8 +1625,13 @@ document.addEventListener("click",e=>{
   else if(a==="logout"){if(S.demo){location.reload();return}if(window.fbLogout)window.fbLogout()}
   else if(a==="demo")demoStart();
 });
-function fromHash(){const h=(location.hash||"").slice(1);if(TABS.some(t=>t[0]===h)&&h!==S.tab){S.tab=h;S.sub=null;render()}}
+function fromHash(){const h=(location.hash||"").slice(1)||"lancar";if(TABS.some(t=>t[0]===h)&&h!==S.tab){S.tab=h;S.sub=null;render()}}
 window.addEventListener("hashchange",fromHash);
+window.addEventListener("popstate",()=>{
+  if(S.skipPop){S.skipPop=false;return}
+  if(S.sheet||S.sheetHist){closeSheet(true);return}
+  if(S.sub||S.subHist){S.sub=null;S.subHist=false;render();$("main").scrollTop=0}
+});
 
 /* ---------- demonstração (sem conta, dados de exemplo, nada é salvo) ---------- */
 function memDb(seed){
