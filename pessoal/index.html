@@ -476,13 +476,6 @@ function vLancar(){
   h+=`<div class="card"><h2>Últimos lançamentos</h2><div>${ult.length?ult.slice(0,6).map(([i,m])=>itRow(i,m)).join(""):`<div class="empty">Nada lançado ainda. Comece pelo valor acima.</div>`}</div></div>`;
   return h;
 }
-// compras parceladas no cartão que começaram antes de `corte` (mês): início = mês da fatura − (parcela − 1)
-function parcAntigas(corte){const series={};
-  for(const m of Object.keys(S.meses))for(const i of S.meses[m].itens){if(i.t!=="D"||!(i.pt>1)||!i.pn)continue;const c=conta(i.c);if(!c||c.tipo!=="cartao")continue;
-    const ini=addM(m,-(i.pn-1)),k=i.pg||(i.o+"|"+i.pt+"|"+i.v+"|"+ini);if(ini>=corte)continue;
-    const x=series[k]||(series[k]={o:i.o||i.s||i.g,g:i.g,v:i.v,pt:i.pt,ini,n:0,ja:true});x.n++;if(i.g!=="PARCELAS ANTERIORES")x.ja=false}
-  return Object.values(series).filter(x=>!x.ja);
-}
 function lancaParcelada(o){ // o: {d,g,s,o,c,v,pa,pt}
   const c=conta(o.c),fat=c&&c.tipo==="cartao"?fatMonth(c,o.d):ymOf(o.d),pg=uid(),day=o.d.slice(8,10);
   for(let k=o.pa;k<=o.pt;k++){const m=addM(fat,k-o.pa);const mes=clone(getMes(m));
@@ -964,7 +957,7 @@ function vRel(){
 }
 function vCartoes(){
   let h="";const m=S.month;
-  if(S.cfg.contas.some(c=>c.tipo==="cartao"))h+=`<div class="card"><div class="row sp"><div><b>Parcelas em andamento</b><div class="small muted">Lance de uma vez as compras parceladas antigas que ainda aparecem na fatura.</div></div></div><button class="btn" data-a="parcFat">Lançar parcelas da fatura</button><button class="btn lnk" data-a="migParc">Mover parcelas antigas para PARCELAS ANTERIORES</button></div>`;
+  if(S.cfg.contas.some(c=>c.tipo==="cartao"))h+=`<div class="card"><div class="row sp"><div><b>Parcelas em andamento</b><div class="small muted">Lance de uma vez as compras parceladas antigas que ainda aparecem na fatura.</div></div></div><button class="btn" data-a="parcFat">Lançar parcelas da fatura</button></div>`;
   for(const c of S.cfg.contas){
     if(c.tipo==="cartao"){const fs=[0,1,2].map(k=>{const x=addM(m,k);return [x,tot(itemsOf(x).filter(i=>i.c===c.id),"D")]});const paga=(getMes(m).pagas||{})[c.id];
       h+=`<div class="card"><div class="row sp"><b>${esc(c.n)}</b><button class="btn lnk" data-a="conta" data-id="${c.id}">Editar</button></div>
@@ -1202,14 +1195,6 @@ function renderSheet(){
       ${sin("pf-o"+k,"o_"+k,"Descrição (opcional)",d["o_"+k],'type="text" autocomplete="off" placeholder="ex.: Loja, celular"')}
       <div class="row">${sin("pf-v"+k,"v_"+k,"Parcela (R$)",d["v_"+k],dec+' placeholder="0,00"')}${sin("pf-a"+k,"a_"+k,"Atual",d["a_"+k],'type="text" inputmode="numeric" placeholder="5"')}${sin("pf-t"+k,"t_"+k,"de",d["t_"+k],'type="text" inputmode="numeric" placeholder="12"')}</div></div>`;
     h+=`${d.c&&conta(d.c)?`<div class="small muted">A parcela atual entra na fatura aberta do ${esc(conta(d.c).n)} (${mLab(fatMonth(conta(d.c),todayStr()))}); as seguintes, uma por fatura.</div>`:""}<button class="btn" data-a="pfAdd">+ Outra compra</button><button class="btn pri big" data-a="pfSave">Lançar parcelas</button><button class="btn" data-a="close">Cancelar</button>`;
-  }else if(sh.type==="migparc"){
-    const L=parcAntigas(d.corte),np=L.reduce((a,x)=>a+x.n,0),ms=[];for(let k=-12;k<=1;k++)ms.push(addM(CUR,k));
-    h=`<h3>Mover parcelas antigas</h3><div class="small muted">Compras parceladas no cartão que começaram antes do mês escolhido passam para o grupo PARCELAS ANTERIORES, em todas as faturas (passadas e futuras).</div>
-    <label class="fld">Começaram antes de<select id="mp-c" data-sc="sh" data-k="corte" data-r="1">${ms.map(x=>opt(x,mLab(x),d.corte)).join("")}</select></label>
-    ${L.length?`<div class="small"><b>${L.length} compra${L.length>1?"s":""}</b> · ${np} parcela${np>1?"s":""} lançada${np>1?"s":""}</div>${L.slice(0,12).map(x=>`<div class="vrow"><span class="grow">${esc(x.o)} <span class="small muted">${esc(x.g)} · ${x.pt}x desde ${mLabS(x.ini)}</span></span><span class="num">${brl(x.v)}</span></div>`).join("")}${L.length>12?`<div class="small muted">e mais ${L.length-12}.</div>`:""}
-      <button class="btn pri big" data-a="migParcOk">Mover para PARCELAS ANTERIORES</button>`:`<div class="small muted">Nenhuma compra parcelada no cartão começou antes de ${mLab(d.corte)} fora de PARCELAS ANTERIORES.</div>`}
-    <div class="small muted">Parcelas lançadas como despesas avulsas (sem "Compra parcelada") não são encontradas aqui.</div>
-    <button class="btn" data-a="close">Cancelar</button>`;
   }else if(sh.type==="xls"){
     h=`<h3>Excel completo</h3><label class="fld">Ano<select id="s-ano" data-sc="sh" data-k="ano">${d.anos.map(a=>opt(a,a,d.ano)).join("")}</select></label>
     <div class="small muted">Gera a planilha no formato do seu modelo (como usar, categorias, lançamentos, resumo mensal, anual, dívidas e economias), já preenchida com os dados do ano.</div>
@@ -1555,14 +1540,6 @@ document.addEventListener("click",e=>{
     let g=d.g;if(g==="__novo"){g="PARCELAS ANTERIORES";if(!S.cfg.desp.some(x=>x.n===g)){S.cfg.desp.push({n:g,s:[]});S.cfg=ordenaCfg(S.cfg);if(!S.cfg.reco)S.cfg.reco={renda:0,cls:{}};S.cfg.reco.cls=Object.assign({},S.cfg.reco.cls,{[g]:"E"});saveCfg()}}
     let n=0;for(const x of linhas){lancaParcelada({d:todayStr(),g,s:"",o:x.o,c:d.c,v:x.v,pa:x.pa,pt:x.pt});n+=x.pt-x.pa+1}
     closeSheet();toast(linhas.length+" compra"+(linhas.length>1?"s":"")+" lançada"+(linhas.length>1?"s":"")+": "+n+" parcelas nas faturas.");render()}
-  else if(a==="migParc")openSheet("migparc",{corte:inicioMes()});
-  else if(a==="migParcOk"){const corte=S.sheet.d.corte,g="PARCELAS ANTERIORES";
-    if(!S.cfg.desp.some(x=>x.n===g)){S.cfg.desp.push({n:g,s:[]});S.cfg=ordenaCfg(S.cfg);S.cfg.reco=Object.assign({renda:0},S.cfg.reco||{});S.cfg.reco.cls=Object.assign({},S.cfg.reco.cls,{[g]:"E"});saveCfg()}
-    let n=0;
-    for(const m of Object.keys(S.meses)){const mes=clone(S.meses[m]);let ch=false;
-      for(const i of mes.itens){if(i.t!=="D"||!(i.pt>1)||!i.pn||i.g===g)continue;const c=conta(i.c);if(!c||c.tipo!=="cartao")continue;if(addM(m,-(i.pn-1))>=corte)continue;i.g=g;i.s="";ch=true;n++}
-      if(ch)saveMes(m,mes)}
-    closeSheet();toast(n+" parcela"+(n>1?"s":"")+" movida"+(n>1?"s":"")+" para "+g+".");render()}
   else if(a==="verMes"){S.month=v;render();$("main").scrollTop=0}
   else if(a==="set"){F[b.dataset.k]=F[b.dataset.k]===v&&b.dataset.k==="s"?"":v;if(b.dataset.k==="t"){F.g="";F.s="";F.parc=false;F.moreG=false;F.moreS=false}if(b.dataset.k==="g"){F.s="";F.moreS=false}if(b.dataset.k==="c")F.fat="";render()}
   else if(a==="lancar")doLancar();
