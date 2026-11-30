@@ -140,6 +140,15 @@ Fine Week v1.0 — 2026-11-29
 - Visual igual ao Fine Finance (fonte IBM Plex, mesmas cores e componentes); tema automático, claro ou escuro (Ajustes).
 - Mesmo login e mesmo Firebase do Fine pessoal; funciona sem internet e envia quando a conexão voltar. Instalável como aplicativo.
 - Pendente: avisos de compromisso no horário (via Capacitor, versão Android).
+'@ },
+  @{ Tag = 'week-v1.1'; Commit = 'efa50d109276dd691706d92ea1ddc2bf8026056d'; Msg = @'
+Fine Week v1.1 — 2026-11-29
+
+- Visualização Dia, Semana ou Mês, escolhida no topo da agenda. O app abre sempre em Semana.
+- Mês: calendário com pontos por dia (compromissos, tarefas e atrasadas); tocar num dia abre esse dia.
+- Dia: só o dia escolhido, com setas para o dia anterior e o seguinte.
+- A aba de baixo "Semana" passa a se chamar "Agenda"; tocar nela de novo volta para a semana de hoje.
+- Novo logo e ícone: o "e" dentro de uma folha de calendário.
 '@ }
 )
 
