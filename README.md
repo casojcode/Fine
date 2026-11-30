@@ -6,7 +6,7 @@ Família de apps **Fine**: duas versões do controle financeiro, desenvolvidas e
 |---|---|---|---|---|---|
 | `pessoal/` | Fine Finance, uso pessoal do Carlos | https://fine-pessoal.pages.dev | Firebase (projeto `casoj-financas`), sincroniza entre aparelhos | Google ou e-mail | pessoal-v1.5 |
 | `comercial/` | Fine Finance, modelo de negócio (teste) | https://fine-8qy.pages.dev | No aparelho de quem usa (navegador), sem servidor | Não tem | comercial-v0.2 |
-| `week/` | Fine Week, agenda semanal (uso pessoal) | https://fine-week.pages.dev | Firebase (mesmo projeto `casoj-financas`, em `users/{uid}/semanas`), sincroniza entre aparelhos | O mesmo do Fine pessoal | week-v1.0 |
+| `week/` | Fine Week, agenda semanal (uso pessoal) | https://fine-week.pages.dev | Firebase (mesmo projeto `casoj-financas`, em `users/{uid}/semanas`), sincroniza entre aparelhos | O mesmo do Fine pessoal | week-v1.1 |
 
 Repositório privado. Todos os direitos reservados: veja o arquivo `LICENSE`.
 

@@ -9,6 +9,13 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.1 — 2026-11-29
+- Visualização Dia, Semana ou Mês, escolhida no topo da agenda. O app abre sempre em Semana.
+- Mês: calendário com pontos por dia (compromissos, tarefas e atrasadas); tocar num dia abre esse dia.
+- Dia: só o dia escolhido, com setas para o dia anterior e o seguinte.
+- A aba de baixo "Semana" passa a se chamar "Agenda"; tocar nela de novo volta para a semana de hoje.
+- Novo logo e ícone: o "e" dentro de uma folha de calendário.
+
 ### week-v1.0 — 2026-11-29
 - Primeira versão do Fine Week: agenda semanal no celular, com a semana inteira numa página só (segunda a domingo).
 - Cada dia tem compromissos com horário e checklist de tarefas; no topo, Notas da semana com o progresso das tarefas.

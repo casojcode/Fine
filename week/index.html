@@ -53,7 +53,9 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .logo{font-family:"Sora",var(--display);font-weight:800;font-size:26px;letter-spacing:-.04em;line-height:1;color:var(--logo-ink)}
-.logo .e{color:var(--logo-acc)} .logo .w{font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:0;color:var(--muted);margin-left:6px}
+.logo{display:flex;align-items:center}
+.logo .cal{width:.92em;height:.98em;margin-left:.07em;margin-top:.02em}
+.logo .w{align-self:flex-end;margin-bottom:.1em;font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:0;color:var(--muted);margin-left:6px}
 .sub{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
 .icobtn{width:42px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -61,6 +63,17 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .weeknav .mid{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 8px;min-height:44px;justify-content:center}
 .weeknav .mid b{font-family:var(--display);font-weight:600;font-size:17px}
 .weeknav .mid span{font-size:12.5px;color:var(--muted)}
+.mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mes .wd{font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:2px 0}
+.mes button{min-height:56px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;color:var(--ink)}
+.mes button.fora{opacity:.4}
+.mes button.hj{border:2px solid var(--accent)} .mes button.hj b{color:var(--accent)}
+.mes button b{font-family:var(--display);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:36px;color:var(--accent)}
+.dots i,.legend .dot{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--accent)}
+.dots i.t,.legend .dot.t{background:var(--muted)} .dots i.a,.legend .dot.a{background:var(--warn)}
+.dots em svg{width:12px;height:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .legend span{display:flex;align-items:center;gap:6px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
 .notas .hd{display:flex;justify-content:space-between;align-items:center}
@@ -177,7 +190,7 @@ const curtoDia=s=>CURTO[parse(s).getDay()].toLowerCase();
 
 /* ---------- Estado ---------- */
 const S={login:false,user:"",db:null,sem:{},got:false,slow:false,err:"",pend:false,
-  mon:segunda(hoje()),view:"semana",sheet:null,pushed:false,scrolled:false,
+  ref:hoje(),mon:segunda(hoje()),modo:"semana",view:"semana",sheet:null,pushed:false,scrolled:false,
   loginErr:"",loginMsg:"",lgE:"",tema:LS.get("fineweek-tema","auto")};
 let slowT=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -197,36 +210,78 @@ function atrasoTxt(i,h){const n=diffD(i.dia,h);const mesmaSem=segunda(i.dia)===s
   return "Atrasada "+n+(n>1?" dias":" dia")+" · de "+curtoDia(i.dia)+(mesmaSem?", "+parse(i.dia).getDate():", "+dm(i.dia))}
 
 /* ---------- Telas ---------- */
-function logo(){return `<div class="logo">fin<span class="e">e</span><span class="w">week</span></div>`}
-function rotuloSemana(){
-  const atual=segunda(hoje()),d=diffD(atual,S.mon)/7;
-  return d===0?"Esta semana":d===1?"Próxima semana":d===-1?"Semana passada":d>0?"Daqui a "+d+" semanas":"Há "+(-d)+" semanas";
+function logo(){return `<div class="logo" role="img" aria-label="Fine Week"><span>fin</span><svg class="cal" viewBox="16 14 168 178" aria-hidden="true"><rect x="30" y="48" width="140" height="132" rx="26" fill="none" stroke="var(--logo-ink)" stroke-width="20"/><path d="M72 26 V60 M128 26 V60" fill="none" stroke="var(--logo-acc)" stroke-width="20" stroke-linecap="round"/><path d="M68 118 H132 A32 32 0 1 0 122 141" fill="none" stroke="var(--logo-ink)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="w">week</span></div>`}
+/* Modo de visualização: Dia, Semana (padrão) ou Mês. S.ref é a data de referência; S.mon, a segunda-feira da semana dela. */
+function irRef(d){S.ref=d;S.mon=segunda(d)}
+const mesDe=s=>s.slice(0,7);
+function nomeMes(s){const d=parse(s);return MESES[d.getMonth()].replace(/^./,c=>c.toUpperCase())+" de "+d.getFullYear()}
+function andar(n){
+  if(S.modo==="dia")irRef(addD(S.ref,n));
+  else if(S.modo==="mes"){const d=parse(mesDe(S.ref)+"-01");d.setMonth(d.getMonth()+n);irRef(ymd(d))}
+  else irRef(addD(S.mon,7*n));
 }
-function tituloSemana(){
-  const a=parse(S.mon),b=parse(addD(S.mon,6));
-  return a.getMonth()===b.getMonth()?a.getDate()+" – "+b.getDate()+" de "+MESES[b.getMonth()]
-    :a.getDate()+" de "+MESES[a.getMonth()].slice(0,3)+" – "+b.getDate()+" de "+MESES[b.getMonth()].slice(0,3);
+function cabecalho(){
+  const h=hoje();let tit,rot,ant,prox,sub;
+  if(S.modo==="dia"){const d=parse(S.ref),n=diffD(h,S.ref);
+    tit=DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()];
+    rot=n===0?"Hoje":n===1?"Amanhã":n===-1?"Ontem":n>0?"Daqui a "+n+" dias":"Há "+(-n)+" dias";
+    ant="Dia anterior";prox="Próximo dia";sub="Semana "+semNum(S.ref)+" · "+MESES[d.getMonth()]+" de "+d.getFullYear()}
+  else if(S.modo==="mes"){const a=parse(mesDe(h)+"-01"),b=parse(mesDe(S.ref)+"-01");const n=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
+    tit=nomeMes(S.ref);rot=n===0?"Este mês":n===1?"Próximo mês":n===-1?"Mês passado":n>0?"Daqui a "+n+" meses":"Há "+(-n)+" meses";
+    ant="Mês anterior";prox="Próximo mês";sub="Visão do mês"}
+  else{const a=parse(S.mon),b=parse(addD(S.mon,6)),quinta=parse(addD(S.mon,3)),n=diffD(segunda(h),S.mon)/7;
+    tit=a.getMonth()===b.getMonth()?a.getDate()+" – "+b.getDate()+" de "+MESES[b.getMonth()]:a.getDate()+" de "+MESES[a.getMonth()].slice(0,3)+" – "+b.getDate()+" de "+MESES[b.getMonth()].slice(0,3);
+    rot=n===0?"Esta semana":n===1?"Próxima semana":n===-1?"Semana passada":n>0?"Daqui a "+n+" semanas":"Há "+(-n)+" semanas";
+    ant="Semana anterior";prox="Próxima semana";sub="Semana "+semNum(S.mon)+" · "+MESES[quinta.getMonth()]+" de "+quinta.getFullYear()}
+  return `<div class="top"><div>${logo()}<p class="sub">${sub}</p></div>
+  <button class="icobtn" data-a="busca" aria-label="Buscar">${I.busca}</button></div>
+  <div class="seg" role="group" aria-label="Visualização">${[["dia","Dia"],["semana","Semana"],["mes","Mês"]].map(([v,l])=>`<button data-a="modo" data-v="${v}" class="${S.modo===v?"on":""}" aria-pressed="${S.modo===v}">${l}</button>`).join("")}</div>
+  <div class="weeknav"><button class="arr" data-a="ant" aria-label="${ant}">${I.esq}</button>
+  <button class="mid" data-a="hoje" aria-label="Voltar para hoje"><b>${tit}</b><span>${rot}</span></button>
+  <button class="arr" data-a="prox" aria-label="${prox}">${I.dir}</button></div>`+status();
 }
-function vSemana(){
-  const h=hoje(),k=semKey(S.mon),s=semana(k),all=todos();
+function vAgenda(){
+  const h=hoje(),all=todos();
+  let html=cabecalho();
+  if(S.modo==="dia")html+=vDia(S.ref,h,all);
+  else if(S.modo==="mes")html+=vMes(h,all);
+  else html+=vSemana(h,all);
+  return `<div class="wrap">${html}</div>`;
+}
+function vSemana(h,all){
+  const k=semKey(S.mon),s=semana(k);
   const dias=[0,1,2,3,4,5,6].map(n=>addD(S.mon,n));
-  const quinta=parse(addD(S.mon,3));
   let tot=0,feitas=0;
   for(const i of all)if(i.tipo==="t"&&i.dia>=dias[0]&&i.dia<=dias[6]){tot++;if(i.feito)feitas++}
   const atrasadas=all.filter(i=>i.tipo==="t"&&!i.feito&&i.dia<h).length;
   const pct=tot?Math.round(feitas/tot*100):0;
-  let html=`<div class="top"><div>${logo()}<p class="sub">Semana ${semNum(S.mon)} · ${MESES[quinta.getMonth()]} de ${quinta.getFullYear()}</p></div>
-  <button class="icobtn" data-a="busca" aria-label="Buscar">${I.busca}</button></div>
-  <div class="weeknav"><button class="arr" data-a="semAnt" aria-label="Semana anterior">${I.esq}</button>
-  <button class="mid" data-a="semHoje" aria-label="Voltar para hoje"><b>${tituloSemana()}</b><span>${rotuloSemana()}</span></button>
-  <button class="arr" data-a="semProx" aria-label="Próxima semana">${I.dir}</button></div>`;
-  html+=status();
-  html+=`<section class="card notas"><div class="hd"><h2>Notas da semana</h2><button class="pen" data-a="notas" aria-label="Editar notas da semana">${I.lapis}</button></div>
+  let html=`<section class="card notas"><div class="hd"><h2>Notas da semana</h2><button class="pen" data-a="notas" aria-label="Editar notas da semana">${I.lapis}</button></div>
   ${s.notas.length?`<ul>${s.notas.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<p class="empty">Metas e lembretes da semana. Toque no lápis para escrever.</p>`}
   <div><div class="bar"><div style="width:${pct}%"></div></div>
   <div class="ft"><span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa nesta semana"}${atrasadas?" · "+atrasadas+(atrasadas>1?" atrasadas":" atrasada"):""}</span><b>${tot?pct+"%":""}</b></div></div></section>`;
   for(const d of dias)html+=vDia(d,h,all);
-  return `<div class="wrap">${html}</div>`;
+  return html;
+}
+function vMes(h,all){
+  const m=mesDe(S.ref),ini=segunda(m+"-01");
+  const fim=(()=>{const d=parse(m+"-01");d.setMonth(d.getMonth()+1);d.setDate(0);return ymd(d)})();
+  const nSem=Math.ceil((diffD(ini,fim)+1)/7);
+  let cel="",comp=0,tot=0,feitas=0;
+  for(const i of all)if(mesDe(i.dia)===m){if(i.tipo==="c")comp++;else{tot++;if(i.feito)feitas++}}
+  for(let n=0;n<nSem*7;n++){
+    const d=addD(ini,n),dt=parse(d),fora=mesDe(d)!==m;
+    const c=all.filter(i=>i.tipo==="c"&&i.dia===d).length;
+    const pend=all.filter(i=>i.tipo==="t"&&!i.feito&&i.dia===d);
+    const at=d<h?pend.length:0,ab=d<h?0:pend.length;
+    const fe=all.some(i=>i.tipo==="t"&&i.dia===d)&&!pend.length;
+    let dots="";for(let k=0;k<Math.min(c,3);k++)dots+=`<i></i>`;for(let k=0;k<Math.min(ab,3);k++)dots+=`<i class="t"></i>`;for(let k=0;k<Math.min(at,3);k++)dots+=`<i class="a"></i>`;
+    const desc=[c?c+(c>1?" compromissos":" compromisso"):"",ab?ab+(ab>1?" tarefas":" tarefa"):"",at?at+(at>1?" atrasadas":" atrasada"):"",fe?"tarefas feitas":""].filter(Boolean).join(", ");
+    cel+=`<button data-a="abrirDia" data-v="${d}" class="${fora?"fora":""}${d===h?" hj":""}" aria-label="${DIAS[dt.getDay()]}, ${dt.getDate()} de ${MESES[dt.getMonth()]}${desc?": "+desc:""}"><b>${dt.getDate()}</b><span class="dots">${dots}${fe&&!dots?`<em>${I.ok}</em>`:""}</span></button>`;
+  }
+  return `<section class="card"><div class="mes">${["S","T","Q","Q","S","S","D"].map(x=>`<span class="wd" aria-hidden="true">${x}</span>`).join("")}${cel}</div>
+  <div class="legend"><span><i class="dot"></i>compromisso</span><span><i class="dot t"></i>tarefa</span><span><i class="dot a"></i>atrasada</span></div></section>
+  <section class="card"><h2>${nomeMes(S.ref)}</h2><div class="opt"><span>${comp?comp+(comp>1?" compromissos":" compromisso"):"Nenhum compromisso"}</span><span class="muted small">${tot?feitas+" de "+tot+" tarefas feitas":"sem tarefas"}</span></div>
+  <div class="small muted">Toque num dia para ver e lançar.</div></section>`;
 }
 function vDia(d,h,all){
   const dt=parse(d),eHoje=d===h;
@@ -264,7 +319,7 @@ function vAjustes(){
   <button class="btn" data-a="logout">Sair</button></section>
   <section class="card"><h2>Fine Finance</h2><div class="small muted">Seu controle financeiro, com a mesma conta.</div>
   <a class="btn" href="https://fine-pessoal.pages.dev" style="text-decoration:none">Abrir o Fine Finance</a></section>
-  <p class="foot">Fine Week · versão week-v1.0<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
+  <p class="foot">Fine Week · versão week-v1.1<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
 }
 function vLogin(){
   return `<div class="wrap">${logo()}<section class="card" style="margin-top:8px"><h2>Bem-vindo</h2>
@@ -279,7 +334,7 @@ function vLogin(){
 }
 function nav(){
   return `<nav class="tabs" aria-label="Navegação principal"><div class="in">
-  <button class="${S.view==="semana"?"on":""}" data-a="vSemana">${I.semana}Semana</button>
+  <button class="${S.view==="semana"?"on":""}" data-a="vSemana">${I.semana}Agenda</button>
   <button class="fab" data-a="lancar" aria-label="Lançar item"><span>${I.maisG}</span>Lançar</button>
   <button class="${S.view==="ajustes"?"on":""}" data-a="vAjustes">${I.ajustes}Ajustes</button></div></nav>`;
 }
@@ -288,8 +343,8 @@ function render(){
   if(S.login){m.innerHTML=vLogin();return}
   if(!S.db&&!S.err){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Abrindo sua semana…</div></div>`;return}
   if(S.db&&!S.got&&!S.slow){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Carregando sua semana…</div></div>`+nav();return}
-  m.innerHTML=(S.view==="ajustes"?vAjustes():vSemana())+nav();
-  if(!S.scrolled&&S.view==="semana"&&S.got){S.scrolled=true;const h=hoje();
+  m.innerHTML=(S.view==="ajustes"?vAjustes():vAgenda())+nav();
+  if(!S.scrolled&&S.view==="semana"&&S.modo==="semana"&&S.got){S.scrolled=true;const h=hoje();
     if(segunda(h)===S.mon&&h!==S.mon){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start"})}}
 }
 
@@ -339,7 +394,7 @@ function monDaChave(k){for(const i of semana(k).itens)return segunda(i.dia);cons
   let d=segunda(m[1]+"-01-04");d=addD(d,(Number(m[2])-1)*7);return d}
 
 function novoItem(dia){
-  const h=hoje();const d=dia||(segunda(h)===S.mon?h:S.mon);
+  const h=hoje();const d=dia||(S.modo==="dia"?S.ref:S.modo==="mes"?(mesDe(h)===mesDe(S.ref)?h:mesDe(S.ref)+"-01"):(segunda(h)===S.mon?h:S.mon));
   abrir({tipo:"item",titulo:"Lançar",k:LS.get("fineweek-tipo","c"),dia:d,hora:"",txt:"",id:""});
 }
 function editarItem(id){
@@ -385,9 +440,11 @@ document.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;const id=ev.
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==="fechar")fechar();
-  else if(a==="semAnt"){S.mon=addD(S.mon,-7);render();scrollTo(0,0)}
-  else if(a==="semProx"){S.mon=addD(S.mon,7);render();scrollTo(0,0)}
-  else if(a==="semHoje"){const h=hoje();S.mon=segunda(h);render();const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}
+  else if(a==="ant"){andar(-1);render();scrollTo(0,0)}
+  else if(a==="prox"){andar(1);render();scrollTo(0,0)}
+  else if(a==="hoje"){const h=hoje();irRef(h);render();if(S.modo==="semana"){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}else scrollTo(0,0)}
+  else if(a==="modo"){S.modo=v;render();scrollTo(0,0)}
+  else if(a==="abrirDia"){irRef(v);S.modo="dia";render();scrollTo(0,0)}
   else if(a==="lancar")novoItem(b.dataset.dia);
   else if(a==="editar")editarItem(b.dataset.id);
   else if(a==="feito")alternarFeito(b.dataset.id);
@@ -399,8 +456,8 @@ document.addEventListener("click",ev=>{
   else if(a==="notas"){const k=semKey(S.mon);abrir({tipo:"notas",titulo:"Notas da semana",txt:semana(k).notas.join("\n")})}
   else if(a==="salvarNotas"){const k=semKey(S.mon);const s=semana(k);s.notas=S.sheet.txt.split("\n").map(x=>x.trim()).filter(Boolean);S.sem[k]=s;salvar(k);fechar();render()}
   else if(a==="busca")abrir({tipo:"busca",titulo:"Buscar",q:""});
-  else if(a==="irPara"){S.mon=segunda(v);S.view="semana";fechar();render();const el=document.getElementById("d-"+v);if(el)el.scrollIntoView({block:"start"})}
-  else if(a==="vSemana"){S.view="semana";render();scrollTo(0,0)}
+  else if(a==="irPara"){irRef(v);S.modo="semana";S.view="semana";fechar();render();const el=document.getElementById("d-"+v);if(el)el.scrollIntoView({block:"start"})}
+  else if(a==="vSemana"){if(S.view==="semana"){S.modo="semana";irRef(hoje())}S.view="semana";render();scrollTo(0,0)}
   else if(a==="vAjustes"){S.view="ajustes";render();scrollTo(0,0)}
   else if(a==="tema"){S.tema=v;LS.set("fineweek-tema",v);aplicarTema();render()}
   else if(a==="logout"){if(window.fbLogout)window.fbLogout()}
