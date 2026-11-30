@@ -2,7 +2,7 @@
    - Página principal: busca a versão nova quando há internet; sem internet, usa a guardada.
    - Firebase e fontes: guardados na primeira vez que carregam (as versões são fixas).
    - Dados (Firestore e login) não passam por aqui: o próprio Firebase guarda no aparelho e envia quando a internet voltar. */
-const CACHE = "fine-week-v1";
+const CACHE = "fine-week-v2";
 const APP = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-64.png"];
 
 self.addEventListener("install", e => {
