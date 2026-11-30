@@ -7,6 +7,20 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ---
 
+## Week
+
+### week-v1.0 — 2026-11-29
+- Primeira versão do Fine Week: agenda semanal no celular, com a semana inteira numa página só (segunda a domingo).
+- Cada dia tem compromissos com horário e checklist de tarefas; no topo, Notas da semana com o progresso das tarefas.
+- Tarefas não feitas passam sozinhas para hoje, com a etiqueta "Atrasada N dias · de <dia>"; no dia de origem fica a linha "passou p/ hoje" (ou "feita em dd/mm").
+- Lançar: compromisso, tarefa ou nota da semana, escolhendo o dia e o horário. Tocar num item abre para editar ou excluir.
+- Busca em todas as semanas, navegação entre semanas e toque no título para voltar a hoje.
+- Visual igual ao Fine Finance (fonte IBM Plex, mesmas cores e componentes); tema automático, claro ou escuro (Ajustes).
+- Mesmo login e mesmo Firebase do Fine pessoal; funciona sem internet e envia quando a conexão voltar. Instalável como aplicativo.
+- Pendente: avisos de compromisso no horário (via Capacitor, versão Android).
+
+---
+
 ## Pessoal
 
 ### pessoal-v1.5 — 2026-11-25
