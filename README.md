@@ -16,6 +16,7 @@ pessoal/              Fine Finance pessoal (index.html, sw.js, manifest e ícone
 comercial/            Fine Finance comercial (mesma estrutura)
 week/                 Fine Week (mesma estrutura)
 ferramentas/          servidor.ps1: servidor local para testar no navegador
+                      criar-tags.bat: cria/corrige as tags de versão no GitHub
 testar-pessoal.bat    abre o pessoal em http://localhost:8080
 testar-comercial.bat  abre o comercial em http://localhost:8081
 testar-week.bat       abre o Week em http://localhost:8082
