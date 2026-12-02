@@ -70,6 +70,21 @@ main>*{flex-shrink:0}
 .subtabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
 .subtabs button{flex:1 1 auto;min-width:0;white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 4px;font:500 12px var(--body);color:var(--muted);cursor:pointer}
 .subtabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ins{padding:8px 10px;border-radius:10px;background:var(--surface-2,rgba(127,127,127,.08));margin:6px 0;font-size:14px;line-height:1.45;border-left:3px solid var(--line)}
+.ins.i-neg{border-left-color:var(--neg)}.ins.i-pos{border-left-color:var(--pos)}
+#print{display:none}
+@media print{body.imprimindo #app,body.imprimindo #sheet,body.imprimindo nav,body.imprimindo header{display:none!important}
+  html.imprimindo,body.imprimindo{overflow:visible!important;height:auto!important;background:#fff;color:#111}
+  body.imprimindo #print{display:block;padding:8mm;color:#111;font-size:12px}
+  body.imprimindo #print .card{break-inside:avoid;border:1px solid #ccc;box-shadow:none;background:#fff;margin:6px 0}
+  body.imprimindo #print .ph{margin:14px 0 4px;font-size:15px;break-after:avoid}
+  body.imprimindo #print .btn{display:none}
+  body.imprimindo #print{--surface:#fff;--bg:#fff;--line:#d5d5d5;--muted:#555;--ink:#111}
+  body.imprimindo #print .tile{background:#fff!important;border:1px solid #ccc}
+  body.imprimindo #print .bar{background:#e8e8e8!important}
+  body.imprimindo #print .ins{background:#f6f6f6!important}
+  body.imprimindo #print *{color:#111!important}
+  body.imprimindo #print .neg{color:#b3261e!important}body.imprimindo #print .pos{color:#1b7f4b!important}}
 .vrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.vrow:first-of-type{border-top:0}
 .vrow .dt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;width:42px}
 button,input,select{font-family:inherit;font-size:15px;color:inherit}
@@ -164,6 +179,7 @@ td:first-child,th:first-child{text-align:left}
   <nav id="nav"></nav>
 </div>
 <div id="sheet"><div class="box" id="box"></div></div>
+<div id="print"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="imp" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" aria-label="Arquivo de backup">
 <script>
@@ -381,7 +397,7 @@ function render(){_ini=undefined;
   const ae=document.activeElement,aid=ae&&ae.id,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
   if(S.login||S.err){$("nav").innerHTML="";$("hdr").innerHTML="";$("main").innerHTML=S.err?`<div class="card" style="margin-top:24px"><h2>Não foi possível abrir</h2><div>${esc(S.err)}</div><button class="btn pri big" onclick="location.reload()">Tentar de novo</button></div>`:vLogin();renderSheet();return}
   $("nav").innerHTML=TABS.map(([k,l])=>k==="lancar"?`<button class="plus" data-a="tab" data-v="lancar" aria-label="Lançar" ${S.tab===k?'aria-current="page"':""}><span aria-hidden="true">+</span></button>`:`<button data-a="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("");
-  const showM=S.tab==="extrato"||S.tab==="inicio"||(S.tab==="planejar"&&S.plan!=="dividas")||(S.tab==="mais"&&S.sub==="cartoes");
+  const showM=S.tab==="extrato"||S.tab==="inicio"||(S.tab==="planejar"&&S.plan!=="dividas")||(S.tab==="mais"&&(S.sub==="cartoes"||S.sub==="relat"));
   const xp=S.tab==="extrato"?(S.filt.p||"mes"):"mes",passo=xp==="3"?3:xp==="6"?6:xp==="ano"?12:1;
   const rot=xp==="mes"?mLab(S.month):xp==="ano"?S.month.slice(0,4):(()=>{const ms=mesesPeriodo(S.month,xp);return ms.length>1?mLabS(ms[0])+"–"+mLabS(ms.at(-1)):mLab(ms[0])})();
   $("hdr").innerHTML=showM?`<div class="mnav">${xp==="ini"?"":`<button data-a="mes" data-v="${-passo}" aria-label="Período anterior">‹</button>`}<b>${rot}</b>${xp==="ini"?"":`<button data-a="mes" data-v="${passo}" aria-label="Próximo período">›</button>`}</div>`:"";
@@ -776,13 +792,151 @@ const TEMAS=[["escuro","Escuro"],["claro","Claro"],["sistema","Igual ao celular"
 function temaAtual(){try{return localStorage.getItem("fine-tema")||"escuro"}catch(e){return "escuro"}}
 function aplicaTema(t){try{localStorage.setItem("fine-tema",t)}catch(e){}const r=document.documentElement;
   if(t==="escuro")r.dataset.theme="dark";else if(t==="claro")r.dataset.theme="light";else delete r.dataset.theme;}
+/* ---------- relatórios (Mais › Relatórios) ---------- */
+const REL=[["mes","Mês"],["tend","Tendências"],["hab","Hábitos"],["fut","Futuro"]];
+const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const pctS=v=>(v>0?"+":"")+Math.round(v*100)+"%";
+const despDe=m=>itemsOf(m).filter(i=>i.t==="D"&&noControle(i));
+const varDe=m=>despDe(m).filter(i=>!comprometido(i)); // gasto do dia a dia (sem fixos, parcelas e dívidas)
+// gasto do dia a dia pela DATA da compra (compras no cartão ficam na fatura do mês seguinte)
+function varPorData(ms){const set=new Set(ms),out=[];for(const x of [...ms,addM(ms.at(-1),1)])for(const i of varDe(x))if(i.d&&set.has(ymOf(i.d)))out.push(i);return out}
+const somaPor=(its,k)=>{const o={};for(const i of its){const c=k(i);if(c)o[c]=(o[c]||0)+i.v}return o};
+// meses de referência para comparar com m: até 3 meses completos antes dele, dentro do controle
+const refMeses=m=>mesesCompletos(m,3);
+function mediaPor(ms,k,f){const o={};for(const x of ms)for(const i of (f||despDe)(x)){const c=k(i);if(c)o[c]=(o[c]||0)+i.v/ms.length}return o}
+const barra=(v,mx,cor)=>`<div class="bar" style="margin:4px 0 2px"><i style="width:${mx?Math.min(v/mx,1)*100:0}%${cor?";background:"+cor:""}"></i></div>`;
+const semDados=t=>`<div class="card"><div class="empty">${t}</div></div>`;
+const insight=(txt,tipo)=>`<div class="ins${tipo?" i-"+tipo:""}">${txt}</div>`;
+
+function relMes(m){
+  const its=itemsOf(m).filter(noControle),D=its.filter(i=>i.t==="D"),rec=tot(its,"R"),desp=tot(its,"D"),sobra=rec-desp;
+  if(!its.length)return semDados(`Sem lançamentos em ${mLab(m)} depois do início do controle.`);
+  const ref=refMeses(m),gm=somaPor(D,i=>i.g),gRef=ref.length?mediaPor(ref,i=>i.g):{},tRef=ref.length?ref.reduce((a,x)=>a+tot(despDe(x),"D"),0)/ref.length:0;
+  const ins=[];
+  if(tRef)ins.push(insight(`Você gastou <b>${brl0(desp)}</b>, ${desp>tRef?`<b class="neg">${Math.round((desp/tRef-1)*100)}% acima</b>`:`<b class="pos">${Math.round((1-desp/tRef)*100)}% abaixo</b>`} da sua média (${brl0(tRef)}).`,desp>tRef?"neg":"pos"));
+  if(rec>0)ins.push(insight(sobra>=0?`Sobraram <b>${brl0(sobra)}</b>, ${Math.round(sobra/rec*100)}% da renda do mês.`:`O mês fechou <b class="neg">${brl0(sobra)}</b> no negativo.`,sobra>=0?"pos":"neg"));
+  if(ref.length){const dif=Object.keys({...gm,...gRef}).map(g=>({g,d:(gm[g]||0)-(gRef[g]||0),r:gRef[g]?(gm[g]||0)/gRef[g]-1:null})).filter(x=>Math.abs(x.d)>=50&&(x.r===null||Math.abs(x.r)>=.15));
+    const up=dif.filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0],dn=dif.filter(x=>x.d<0).sort((a,b)=>a.d-b.d)[0];
+    if(up)ins.push(insight(`<b>${esc(up.g)}</b> foi o que mais subiu: ${brl0(gm[up.g]||0)}${up.r!==null?` (${pctS(up.r)})`:""}, ${brl0(up.d)} a mais que a média.`,"neg"));
+    if(dn)ins.push(insight(`<b>${esc(dn.g)}</b> foi o que mais caiu: ${brl0(gm[dn.g]||0)} (${pctS(dn.r)}), ${brl0(-dn.d)} a menos que a média.`,"pos"))}
+  const mt=Object.keys(S.cfg.metas||{}).filter(g=>+S.cfg.metas[g]>0);
+  if(mt.length){const est=mt.filter(g=>(gm[g]||0)>+S.cfg.metas[g]);ins.push(insight(`<b>${mt.length-est.length} de ${mt.length}</b> metas cumpridas${est.length?`; estouraram: ${est.map(g=>`${esc(g)} (+${brl0(gm[g]-S.cfg.metas[g])})`).join(", ")}`:""}.`,est.length?"neg":"pos"))}
+  const V=D.filter(i=>!comprometido(i)),big=V.slice().sort((a,b)=>b.v-a.v)[0];
+  if(big)ins.push(insight(`Maior gasto do dia a dia: <b>${esc(big.o||big.s||big.g)}</b>, ${brl0(big.v)} em ${dLab(big.d)}.`));
+  const VD=varPorData([m]);if(VD.length){const ate=m<CUR?diasMes(m):m===CUR?+todayStr().slice(8,10):0,d0=m===ymOf(inicioCtl())?+inicioCtl().slice(8,10):1,dias=Math.max(ate-d0+1,0);
+    const com=new Set(VD.map(i=>i.d)).size;if(dias>0)ins.push(insight(`Pela data das compras, o dia a dia custou <b>${brl0(tot(VD,"D")/dias)}</b> por dia em ${mLabS(m)}. ${dias-com} dia${dias-com===1?"":"s"} sem nenhum gasto.`))}
+  let h=`<div class="tiles"><div class="tile"><span>Receitas</span><b class="pos">${brl0(rec)}</b></div><div class="tile"><span>Despesas</span><b class="neg">${brl0(desp)}</b></div><div class="tile"><span>Sobra</span><b class="${sobra<0?"neg":""}">${brl0(sobra)}</b></div></div>`;
+  h+=`<div class="card"><h2>Destaques de ${mLabS(m)}</h2>${ins.join("")}${ref.length?"":`<div class="small muted">As comparações com a média aparecem quando houver um mês completo antes deste.</div>`}</div>`;
+  const gs=Object.keys(gm).sort((a,b)=>gm[b]-gm[a]),mx=gm[gs[0]]||1;
+  h+=`<div class="card"><h2>Para onde foi o dinheiro</h2>${gs.map(g=>`<div><div class="row sp"><span>${esc(g)}</span><span class="num">${brl0(gm[g])} <span class="small muted">${Math.round(gm[g]/desp*100)}%${gRef[g]?` · média ${brl0(gRef[g])}`:""}</span></span></div>${barra(gm[g],mx)}</div>`).join("")}</div>`;
+  const top=V.slice().sort((a,b)=>b.v-a.v).slice(0,5);
+  if(top.length)h+=`<div class="card"><h2>Maiores gastos do dia a dia</h2>${top.map(i=>`<div class="vrow"><span class="dt">${dLab(i.d)}</span><span class="grow">${esc(i.o||i.s||i.g)} <span class="small muted">${esc(i.g)}</span></span><span class="num">${brl(i.v)}</span></div>`).join("")}</div>`;
+  return h;
+}
+
+function relTend(m){
+  const ms=janela6(m).filter(x=>x<=m&&fracMes(x)>0);
+  if(ms.length<2)return semDados(`As tendências precisam de pelo menos 2 meses desde o início do controle (${dataBR(inicioCtl())}).`);
+  const por=ms.map(x=>somaPor(despDe(x),i=>i.g)),gs=[...new Set(por.flatMap(o=>Object.keys(o)))];
+  const ult=por.at(-1),antC=por.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),ant=antC.length?antC:por.slice(0,-1),med=g=>ant.reduce((a,o)=>a+(o[g]||0),0)/ant.length;
+  gs.sort((a,b)=>(ult[b]||0)-(ult[a]||0));
+  const totais=por.map(o=>Object.values(o).reduce((a,b)=>a+b,0)),mxT=Math.max(...totais,1);
+  let h=`<div class="card"><h2>Despesas mês a mês</h2>${ms.map((x,k)=>`<div class="row"><span class="small" style="width:52px">${mLabS(x)}${fracMes(x)<1?"*":""}</span><div class="grow">${barra(totais[k],mxT,"var(--neg)")}</div><span class="num small" style="width:72px;text-align:right">${brl0(totais[k])}</span></div>`).join("")}${ms.some(x=>fracMes(x)<1)?`<div class="small muted">* mês de início, só parte do mês.</div>`:""}</div>`;
+  const spark=g=>{const vs=por.map(o=>o[g]||0),mx=Math.max(...vs,1);return `<svg viewBox="0 0 ${vs.length*10} 24" width="${vs.length*10}" height="24" aria-hidden="true">${vs.map((v,k)=>`<rect x="${k*10+1}" y="${24-v/mx*22}" width="7" height="${Math.max(v/mx*22,1)}" rx="1" fill="${k===vs.length-1?"var(--accent)":"var(--muted)"}" opacity="${k===vs.length-1?1:.45}"/>`).join("")}</svg>`};
+  h+=`<div class="card"><h2>Grupos · ${mLabS(m)} vs média dos meses anteriores</h2>${gs.map(g=>{const md=med(g),v=ult[g]||0,r=md?v/md-1:null;return `<div class="row"><span class="grow">${esc(g)}</span>${spark(g)}<span class="num" style="width:70px;text-align:right">${brl0(v)}</span><span class="small ${r===null?"muted":r>.15?"neg":r<-.15?"pos":"muted"}" style="width:46px;text-align:right">${r===null?"novo":pctS(r)}</span></div>`}).join("")}</div>`;
+  // subgrupos que mais mudaram
+  const sp=ms.map(x=>somaPor(despDe(x),i=>i.s?i.g+" › "+i.s:null)),sU=sp.at(-1),sA0=sp.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),sA=sA0.length?sA0:sp.slice(0,-1),sm=k=>sA.reduce((a,o)=>a+(o[k]||0),0)/sA.length;
+  const ch=[...new Set(sp.flatMap(o=>Object.keys(o)))].map(k=>({k,d:(sU[k]||0)-sm(k),r:sm(k)?(sU[k]||0)/sm(k)-1:null})).filter(x=>Math.abs(x.d)>=40);
+  const up=ch.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),dn=ch.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
+  if(up.length||dn.length)h+=`<div class="card"><h2>Subgrupos que mais mudaram</h2>${up.map(x=>insight(`<b>${esc(x.k)}</b>: ${brl0(sU[x.k]||0)}, ${brl0(x.d)} acima da média${x.r!==null?` (${pctS(x.r)})`:""}.`,"neg")).join("")}${dn.map(x=>insight(`<b>${esc(x.k)}</b>: ${brl0(sU[x.k]||0)}, ${brl0(-x.d)} abaixo da média (${pctS(x.r)}).`,"pos")).join("")}</div>`;
+  // fora do padrão: gastos do dia a dia muito acima do comum no mesmo subgrupo
+  const hist={};for(const x of ms)for(const i of varDe(x)){const k=i.g+"|"+(i.s||"");(hist[k]=hist[k]||[]).push(i.v)}
+  const medi=a=>{const b=a.slice().sort((p,q)=>p-q);return b[Math.floor(b.length/2)]};
+  const fora=varDe(m).filter(i=>{const a=hist[i.g+"|"+(i.s||"")]||[];return a.length>=4&&i.v>=100&&i.v>2.5*medi(a)}).sort((a,b)=>b.v-a.v).slice(0,5);
+  if(fora.length)h+=`<div class="card"><h2>Fora do padrão em ${mLabS(m)}</h2><div class="small muted">Gastos bem acima do que é comum no mesmo subgrupo.</div>${fora.map(i=>`<div class="vrow"><span class="dt">${dLab(i.d)}</span><span class="grow">${esc(i.o||i.s||i.g)} <span class="small muted">comum: ${brl0(medi(hist[i.g+"|"+(i.s||"")]))}</span></span><span class="num">${brl(i.v)}</span></div>`).join("")}</div>`;
+  return h;
+}
+
+function relHab(m){
+  const ms=janela6(m).filter(x=>x<=m&&fracMes(x)>0).slice(-3),V=varPorData(ms);
+  if(V.length<5)return semDados("Os hábitos aparecem quando houver mais gastos do dia a dia lançados.");
+  const per=ms.length===1?mLab(ms[0]):`${mLabS(ms[0])} a ${mLabS(ms.at(-1))}`;
+  let h=`<div class="small muted" style="margin-bottom:8px">Gastos do dia a dia (sem fixos, parcelas e dívidas) de ${per}: ${V.length} lançamentos, ${brl0(tot(V,"D"))}.</div>`;
+  // dia da semana
+  const wd=[0,0,0,0,0,0,0],cnt=[0,0,0,0,0,0,0];for(const i of V){const k=new Date(i.d+"T12:00:00").getDay();wd[k]+=i.v}
+  // quantos de cada dia da semana existem no período (para média por dia)
+  const ini=inicioCtl();for(const x of ms){const n=diasMes(x);for(let d=1;d<=n;d++){const ds=x+"-"+p2(d);if(ds<ini||ds>todayStr())continue;cnt[new Date(ds+"T12:00:00").getDay()]++}}
+  const md=wd.map((v,k)=>cnt[k]?v/cnt[k]:0),mxd=Math.max(...md,1),fds=(md[0]+md[6])/2,uteis=(md[1]+md[2]+md[3]+md[4]+md[5])/5;
+  h+=`<div class="card"><h2>Por dia da semana</h2><div class="small muted">Média gasta em cada dia.</div>${[1,2,3,4,5,6,0].map(k=>`<div class="row"><span class="small" style="width:34px">${DIAS[k]}</span><div class="grow">${barra(md[k],mxd,k===0||k===6?"var(--warn)":"")}</div><span class="num small" style="width:64px;text-align:right">${brl0(md[k])}</span></div>`).join("")}
+  ${uteis&&fds?insight(`No fim de semana você gasta <b>${Math.abs(Math.round((fds/uteis-1)*100))}% ${fds>uteis?"a mais":"a menos"}</b> por dia do que nos dias úteis (${brl0(fds)} contra ${brl0(uteis)}).`,fds>uteis*1.2?"neg":""):""}</div>`;
+  // forma de pagamento
+  const fp=somaPor(V,i=>{const c=conta(i.c);return c?c.n:"Outra"}),tV=tot(V,"D");
+  h+=`<div class="card"><h2>Como você paga</h2>${Object.keys(fp).sort((a,b)=>fp[b]-fp[a]).map(k=>`<div><div class="row sp"><span>${esc(k)}</span><span class="num">${brl0(fp[k])} <span class="small muted">${Math.round(fp[k]/tV*100)}%</span></span></div>${barra(fp[k],tV)}</div>`).join("")}</div>`;
+  // onde mais aparece (descrição)
+  const nk=i=>(i.o||"").trim().toLowerCase(),gr={};for(const i of V){const k=nk(i);if(!k)continue;const x=gr[k]||(gr[k]={n:i.o.trim(),q:0,v:0,g:i.g});x.q++;x.v+=i.v}
+  const top=Object.values(gr).filter(x=>x.q>=2).sort((a,b)=>b.v-a.v).slice(0,8);
+  if(top.length)h+=`<div class="card"><h2>Onde mais aparece</h2><div class="small muted">Pela descrição dos lançamentos.</div>${top.map(x=>`<div class="vrow"><span class="grow">${esc(x.n)} <span class="small muted">${x.q}x · média ${brl0(x.v/x.q)}</span></span><span class="num">${brl0(x.v)}</span></div>`).join("")}</div>`;
+  // pequenos gastos
+  const peq=V.filter(i=>i.v<30);
+  if(peq.length>=5)h+=`<div class="card"><h2>Pequenos gastos</h2>${insight(`<b>${peq.length}</b> gastos abaixo de R$ 30 somaram <b>${brl0(tot(peq,"D"))}</b> (${Math.round(tot(peq,"D")/tV*100)}% do dia a dia). Sozinhos parecem pouco, juntos pesam.`,"")}</div>`;
+  return h;
+}
+
+function relFut(m){
+  let h="";
+  // recorrências: fixos de despesa + descrições que se repetem em pelo menos 2 dos últimos 3 meses com valor parecido
+  const fx=(S.cfg.fixos||[]).filter(f=>f.t==="D"&&f.ativo!==false&&(!f.fim||f.fim>=CUR));
+  const ms=[1,2,3].map(k=>addM(CUR,-k)).filter(x=>fracMes(x)>0),rep={};
+  for(const x of ms){const vis=new Set();for(const i of varDe(x)){const k=(i.o||"").trim().toLowerCase();if(!k||vis.has(k))continue;vis.add(k);(rep[k]=rep[k]||[]).push({v:i.v,n:i.o.trim()})}}
+  const det=Object.values(rep).filter(a=>a.length>=2&&Math.max(...a.map(x=>x.v))<=1.2*Math.min(...a.map(x=>x.v))&&!fx.some(f=>(f.o||"").toLowerCase()===a[0].n.toLowerCase()));
+  const totFx=fx.reduce((a,f)=>a+(+f.v||0),0);
+  h+=`<div class="card"><h2>Gastos que se repetem</h2>${fx.length?`<div class="small muted">Fixos cadastrados: ${brl0(totFx)} por mês, <b>${brl0(totFx*12)}</b> por ano.</div>${fx.slice().sort((a,b)=>b.v-a.v).map(f=>`<div class="vrow"><span class="grow">${esc(f.o||f.s||f.g)} <span class="small muted">${esc(f.g)}</span></span><span class="num">${brl0(+f.v)}/mês</span><span class="num small muted" style="width:72px;text-align:right">${brl0(f.v*12)}/ano</span></div>`).join("")}`:`<div class="small muted">Nenhum fixo de despesa cadastrado.</div>`}
+  ${det.length?`<div class="small muted" style="margin-top:8px">Parecem recorrentes, mas não estão nos fixos:</div>${det.map(a=>`<div class="vrow"><span class="grow">${esc(a[0].n)}</span><span class="num">~${brl0(a.reduce((s,x)=>s+x.v,0)/a.length)}/mês</span></div>`).join("")}`:""}</div>`;
+  // parcelas de cartão: quando terminam e quanto liberam
+  const ser={};for(const k of Object.keys(S.meses))if(k>=CUR)for(const i of S.meses[k].itens){if(!(i.pt>1))continue;const id=i.pg||i.o+i.v;const x=ser[id]||(ser[id]={o:i.o||i.g,v:i.v,fim:k,pt:i.pt,pn:i.pn});if(k>x.fim)x.fim=k}
+  const S2=Object.values(ser).sort((a,b)=>a.fim<b.fim?-1:1);
+  if(S2.length){const lib={};for(const x of S2){const k=addM(x.fim,1);lib[k]=(lib[k]||0)+x.v}
+    const totP=S2.reduce((a,x)=>a+x.v,0);
+    h+=`<div class="card"><h2>Parcelas em andamento</h2><div class="small muted">${S2.length} compra${S2.length>1?"s parceladas somam":" parcelada soma"} ${brl0(totP)} por mês hoje.</div>${S2.slice(0,10).map(x=>`<div class="vrow"><span class="grow">${esc(x.o)} <span class="small muted">até ${mLabS(x.fim)}</span></span><span class="num">${brl(x.v)}</span></div>`).join("")}${S2.length>10?`<div class="small muted">e mais ${S2.length-10}.</div>`:""}
+    <div class="small muted" style="margin-top:8px">Quanto deixa de sair por mês, a partir de:</div>${Object.keys(lib).sort().slice(0,6).map(k=>`<div class="vrow"><span class="grow">${mLab(k)}</span><span class="num pos">+${brl0(lib[k])}</span></div>`).join("")}</div>`}
+  // dívidas
+  const ds=(S.cfg.dividas||[]).filter(d=>saldoAt(d,CUR)>1);
+  if(ds.length){h+=`<div class="card"><h2>Dívidas</h2>${ds.map(d=>{const r=schedOf(d).filter(q=>q.m>=CUR&&q.pago>=1),j=r.reduce((a,q)=>a+(q.j||0),0),fim=r.length?r.at(-1).m:null;
+      return `<div><div class="row sp"><b>${esc(d.nome)}</b><span class="num">${brl0(saldoAt(d,CUR))}</span></div><div class="small muted">${r.length} parcelas até ${fim?mLabS(fim):"—"} · juros que ainda serão pagos: <b>${brl0(j)}</b>${d.folha?" · em folha":""}</div></div>`}).join("")}
+    ${insight(`Juros futuros somados: <b>${brl0(ds.reduce((a,d)=>a+schedOf(d).filter(q=>q.m>=CUR).reduce((s,q)=>s+(q.j||0),0),0))}</b>. Antecipar parcelas da dívida de juros mais altos reduz esse valor; simule em Planejar › Dívidas.`,"")}</div>`}
+  // patrimônio
+  const pms=janela6(CUR).filter(x=>x<=CUR&&fracMes(x)>0),pat=pms.map(x=>econMes(x));
+  if(invs().length&&pat.some(e=>e.pat)){const mx=Math.max(...pat.map(e=>e.pat),1);
+    h+=`<div class="card"><h2>Patrimônio investido</h2>${pms.map((x,k)=>`<div class="row"><span class="small" style="width:52px">${mLabS(x)}</span><div class="grow">${barra(pat[k].pat,mx,"var(--pos)")}</div><span class="num small" style="width:72px;text-align:right">${brl0(pat[k].pat)}</span></div>`).join("")}</div>`}
+  return h||semDados("Nada a mostrar ainda.");
+}
+
+function vRelatorios(){
+  S.rel=S.rel||"mes";const m=S.month;
+  let h=`<div class="subtabs" style="margin-bottom:10px">${REL.map(([k,l])=>`<button data-a="rel" data-v="${k}" aria-pressed="${S.rel===k}">${l}</button>`).join("")}</div>`;
+  h+=S.rel==="mes"?relMes(m):S.rel==="tend"?relTend(m):S.rel==="hab"?relHab(m):relFut(m);
+  h+=`<button class="btn" data-a="relPdf"><span aria-hidden="true">⤓</span> Gerar PDF de ${mLabS(m)}</button><div class="small muted">Abre a impressão do celular: escolha "Salvar como PDF".</div>`;
+  return h;
+}
+// PDF: monta as quatro análises numa página só e chama a impressão do sistema
+function relPdf(){
+  const m=S.month,el=$("print");
+  el.innerHTML=`<h1>Fine · relatório de ${mLab(m)}</h1><div class="small muted">Gerado em ${dataBR(todayStr())} · início do controle ${dataBR(inicioCtl())}</div>
+  <h2 class="ph">Fechamento do mês</h2>${relMes(m)}<h2 class="ph">Tendências</h2>${relTend(m)}<h2 class="ph">Hábitos</h2>${relHab(m)}<h2 class="ph">Compromissos futuros</h2>${relFut(m)}`;
+  document.body.classList.add("imprimindo");document.documentElement.classList.add("imprimindo");
+  const fim=()=>{document.body.classList.remove("imprimindo");document.documentElement.classList.remove("imprimindo");el.innerHTML="";window.removeEventListener("afterprint",fim)};
+  window.addEventListener("afterprint",fim);
+  setTimeout(()=>{try{window.print()}catch(e){toast("A impressão não está disponível neste aparelho.");fim()}},60);
+}
+
 function vMais(){
   if(S.sub==="cartoes")return back()+vCartoes();
   if(S.sub==="fixos")return back()+vFixos();
   if(S.sub==="metas")return back()+vMetas();
   if(S.sub==="cats")return back()+vCats();
   if(S.sub==="dividas")return back()+vDividas();
-  return `<div class="card list">${[["cartoes","Cartões e contas"],["fixos","Lançamentos fixos"],["metas","Metas por grupo"],["cats","Grupos e subgrupos"]].map(([k,l])=>`<button class="go" data-a="sub" data-v="${k}"><span>${l}</span><span class="muted">›</span></button>`).join("")}
+  if(S.sub==="relat")return back()+vRelatorios();
+  return `<div class="card list">${[["relat","Relatórios e análises"],["cartoes","Cartões e contas"],["fixos","Lançamentos fixos"],["metas","Metas por grupo"],["cats","Grupos e subgrupos"]].map(([k,l])=>`<button class="go" data-a="sub" data-v="${k}"><span>${l}</span><span class="muted">›</span></button>`).join("")}
 </div>
   <div class="card"><h2>Início do controle</h2>
     <div class="small muted">A partir desta data seus lançamentos estão completos. Orçado x realizado, médias, dicas e projeções só consideram o período depois dela.</div>
@@ -1507,6 +1661,8 @@ document.addEventListener("click",e=>{
   if(a==="iniSave"){const v=($("ini-d")||{}).value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")){toast("Escolha uma data.");return}S.cfg.inicioData=v;saveCfg();toast("Início do controle: "+dataBR(v)+".");render();return}
   if(a==="iniAuto"){delete S.cfg.inicioData;saveCfg();toast("Início automático: "+dataBR(inicioCtl())+".");render();return}
   if(a==="iniAntecipa"){S.cfg.inicioData=inicioAuto();saveCfg();toast("Início do controle: "+dataBR(S.cfg.inicioData)+".");render();return}
+  if(a==="rel"){S.rel=v;render();$("main").scrollTop=0;return}
+  if(a==="relPdf"){relPdf();return}
   if(a==="tema"){aplicaTema(v);render();return}
   if(a==="recoCfg"){const d={renda:numIn((S.cfg.reco||{}).renda)};S.cfg.desp.forEach((g,ix)=>d["cls_"+ix]=clsDe(g.n));openSheet("reco",d);return}
   if(a==="saveReco"){const d=S.sheet.d,cls={};S.cfg.desp.forEach((g,ix)=>cls[g.n]=d["cls_"+ix]||"V");S.cfg.reco={renda:r2(parseVal(d.renda)),cls};saveCfg();closeSheet();toast("Dicas ajustadas.");render();return}
