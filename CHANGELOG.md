@@ -9,6 +9,9 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.3 — 2026-12-05
+- Treino: contador do mês por divisão (ex.: A 4×, B 4×, C 3×), com barra; a divisão com 2 ou mais treinos a menos que a mais feita aparece como "ficando para trás".
+
 ### week-v1.2 — 2026-12-05
 - Nova aba **Treino** na barra de baixo (Agenda · Treino · Lançar · Ajustes).
 - Cadastro da divisão da academia (A, B, C…), com nome, exercícios ou observações, e meta de treinos por semana.
