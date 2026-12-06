@@ -133,7 +133,7 @@ input[type=text],input[type=email],input[type=password],input[type=date],input[t
 .pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .pill.w{background:var(--warn-soft);color:var(--warn)}
 .pill.n{background:var(--neg-soft);color:var(--neg)}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles.t2{grid-template-columns:repeat(2,1fr)}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 10px 12px;min-width:0}
 .tile span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .tile b{display:block;font-family:var(--display);font-size:clamp(14px,4.4vw,19px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
@@ -392,7 +392,7 @@ const tot=(its,t)=>its.filter(i=>i.t===t).reduce((a,i)=>a+(+i.v||0),0);
 /* ---------- renderização ---------- */
 const TABS=[["inicio","Início"],["extrato","Extrato"],["lancar","Lançar"],["planejar","Planejar"],["mais","Mais"]];
 const SUBS=[["orcamento","Orçamento"],["projecao","Projeção"],["economias","Economias"],["dividas","Dívidas"],["dicas","Dicas"]];
-function render(){_ini=undefined;
+function render(){_ini=undefined;_cons=new Map();
   schedCache=new Map();
   const ae=document.activeElement,aid=ae&&ae.id,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
   if(S.login||S.err){$("nav").innerHTML="";$("hdr").innerHTML="";$("main").innerHTML=S.err?`<div class="card" style="margin-top:24px"><h2>Não foi possível abrir</h2><div>${esc(S.err)}</div><button class="btn pri big" onclick="location.reload()">Tentar de novo</button></div>`:vLogin();renderSheet();return}
@@ -489,7 +489,9 @@ function vLancar(){
   h+=`<button class="btn pri big" data-a="lancar">Lançar</button></div>`;
   const ult=[];for(const m in S.meses)for(const i of S.meses[m].itens)if(!i.fx&&!i.dv)ult.push([i,m]);
   ult.sort((a,b)=>(b[0].ts||0)-(a[0].ts||0));
-  h+=`<div class="card"><h2>Últimos lançamentos</h2><div>${ult.length?ult.slice(0,6).map(([i,m])=>itRow(i,m)).join(""):`<div class="empty">Nada lançado ainda. Comece pelo valor acima.</div>`}</div></div>`;
+  const nU=S.ultN||6,resta=ult.length-nU;
+  h+=`<div class="card"><h2>Últimos lançamentos</h2><div>${ult.length?ult.slice(0,nU).map(([i,m])=>itRow(i,m)).join(""):`<div class="empty">Nada lançado ainda. Comece pelo valor acima.</div>`}</div>
+  ${resta>0||nU>6?`<div class="row sp" style="margin-top:6px">${resta>0?`<button class="btn lnk" data-a="ultMais">Mostrar mais ${Math.min(resta,15)} <span class="small muted">(${resta} anteriores)</span></button>`:"<span></span>"}${nU>6?`<button class="btn lnk" data-a="ultMenos">Recolher</button>`:""}</div>`:""}</div>`;
   return h;
 }
 function lancaParcelada(o){ // o: {d,g,s,o,c,v,pa,pt}
@@ -559,9 +561,9 @@ function vExtrato(){
   return h+`</div></div>`;
 }
 
-function gastoGrupos(m){const by={};for(const i of itemsOf(m))if(i.t==="D")by[i.g]=(by[i.g]||0)+i.v;
+function gastoGrupos(m){const by=somaPor(consDe(m),i=>i.g); // pela data da compra
   const names=[...new Set([...S.cfg.desp.map(g=>g.n),...Object.keys(by)])].filter(n=>by[n]||S.cfg.metas[n]).sort((a,b)=>(by[b]||0)-(by[a]||0));return {by,names}}
-function barrasGrupos(m,names,by,comMedia){const prev={};if(comMedia){const pm=mesesCompletos(m,3);for(const x of pm)for(const i of getMes(x).itens)if(i.t==="D")prev[i.g]=(prev[i.g]||0)+i.v/pm.length}
+function barrasGrupos(m,names,by,comMedia){const prev={};if(comMedia){const pm=mesesCompletos(m,3);for(const x of pm)for(const i of consDe(x))prev[i.g]=(prev[i.g]||0)+i.v/pm.length}
   let h="";for(const n of names){const v=by[n]||0,meta=+S.cfg.metas[n]||0;const mx=Math.max(v,meta)*1.08||1;
     h+=`<div><div class="row sp"><span>${esc(n)}</span><span class="num">${brl0(v)}${meta?` <span class="muted small">/ ${brl0(meta)}</span>`:""}</span></div>
     <div class="bar" style="margin:6px 0 2px"><i class="${meta&&v>meta?"over":""}" style="width:${v/mx*100}%"></i>${meta?`<u style="left:${meta/mx*100}%"></u>`:""}</div>
@@ -581,6 +583,15 @@ const diasMes=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 // parte do mês coberta pelo controle: 0 antes do início, fração no mês de início, 1 depois
 function fracMes(m){const d=inicioCtl(),im=ymOf(d);if(m<im)return 0;if(m>im)return 1;const dia=+d.slice(8,10);return (diasMes(m)-dia+1)/diasMes(m)}
 const noControle=i=>!i.d||i.d>=inicioCtl();
+// CONSUMO: o gasto do dia a dia conta no mês da COMPRA (no cartão ele só é pago na fatura seguinte);
+// fixos, parcelas e dívidas ficam no mês a que pertencem. Usado nas metas, nos gráficos por grupo e nos relatórios.
+var _cons=new Map();
+function consDe(m){if(_cons.has(m))return _cons.get(m);const out=[],im=inicioMes();
+  for(const i of itemsOf(m))if(i.t==="D"&&(comprometido(i)?(m>im||noControle(i)):(!i.d||ymOf(i.d)===m)&&noControle(i)))out.push(i);
+  for(const k of [-2,-1,1,2])for(const i of itemsOf(addM(m,k)))if(i.t==="D"&&!comprometido(i)&&i.d&&ymOf(i.d)===m&&noControle(i))out.push(i);
+  _cons.set(m,out);return out}
+// no mês em andamento, compara até o mesmo dia: o dia a dia conta só até o dia n (fixos e parcelas contam inteiros)
+const ateDiaF=n=>i=>comprometido(i)||!i.d||+i.d.slice(8,10)<=n;
 // até `max` meses fechados e completos antes de `ate`, do mais recente para o mais antigo
 function mesesCompletos(ate,max){const out=[];for(let x=addM(ate,-1);out.length<max;x=addM(x,-1)){if(fracMes(x)<1)break;out.push(x)}return out}
 // 6 meses até o mês escolhido; se o controle começou depois, a janela começa no início e avança a partir dele
@@ -639,7 +650,7 @@ function vInicio(){
     ${pagas.length?(S.verPagas?pagas.map(linha).join("")+`<button class="btn lnk" data-a="verPagas">Esconder pagas</button>`:`<button class="btn lnk" data-a="verPagas">✓ ${pagas.length} paga${pagas.length>1?"s":""} (${brl0(tp)}) · ver</button>`):""}</div>`}
   // 5 maiores grupos
   const top=names.filter(n=>by[n]).slice(0,5);
-  h+=`<div class="card"><div class="row sp"><h2>Maiores gastos · ${mLab(m)}</h2><span class="small muted">traço = meta</span></div>${top.length?barrasGrupos(m,top,by,false):`<div class="empty">Sem despesas em ${mLab(m)}.</div>`}
+  h+=`<div class="card"><div class="row sp"><h2>Maiores gastos · ${mLab(m)}</h2><span class="small muted">pela data da compra · traço = meta</span></div>${top.length?barrasGrupos(m,top,by,false):`<div class="empty">Sem despesas em ${mLab(m)}.</div>`}
   <button class="btn lnk" data-a="goplan" data-v="orcamento">Ver todos os grupos ›</button></div>`;
   return h;
 }
@@ -649,7 +660,7 @@ function vPlanejar(){
   if(S.plan==="dicas")return h+vDicas();
   const P=vRel(),m=S.month;
   if(S.plan==="orcamento"){const {by,names}=gastoGrupos(m);
-    h+=`<div class="card"><div class="row sp"><h2>Gasto por grupo · ${mLab(m)}</h2><span class="small muted">traço = meta</span></div>${names.length?barrasGrupos(m,names,by,true):`<div class="empty">Sem despesas em ${mLab(m)}.</div>`}</div>`+P.orc+P.onde+P.rec}
+    h+=`<div class="card"><div class="row sp"><h2>Gasto por grupo · ${mLab(m)}</h2><span class="small muted">pela data da compra · traço = meta</span></div>${names.length?barrasGrupos(m,names,by,true):`<div class="empty">Sem despesas em ${mLab(m)}.</div>`}</div>`+P.orc+P.onde+P.rec}
   else if(S.plan==="projecao")h+=P.proj+grafico6(m)+P.sobra;
   else h+=vEconomias(m);
   return h;
@@ -664,8 +675,8 @@ function baseReco(){
   // meses completos recentes com lançamentos (até 3), para médias
   const ms=mesesCompletos(CUR,3).filter(m=>getMes(m).itens.length);
   const n=ms.length;const grp={};let rec=0;
-  for(const m of ms)for(const i of getMes(m).itens){if(i.t==="R"){rec+=i.v;continue}
-    const g=grp[i.g]||(grp[i.g]={tot:0,fixo:0});g.tot+=i.v;if(comprometido(i))g.fixo+=i.v}
+  for(const m of ms){for(const i of getMes(m).itens)if(i.t==="R")rec+=i.v;
+    for(const i of consDe(m)){const g=grp[i.g]||(grp[i.g]={tot:0,fixo:0});g.tot+=i.v;if(comprometido(i))g.fixo+=i.v}}
   for(const g in grp){grp[g].tot/=n||1;grp[g].fixo/=n||1}
   const recFix=(S.cfg.fixos||[]).filter(f=>f.t==="R"&&f.ativo!==false).reduce((a,f)=>a+(+f.v||0),0);
   const manual=+((S.cfg.reco||{}).renda)||0;
@@ -796,10 +807,10 @@ function aplicaTema(t){try{localStorage.setItem("fine-tema",t)}catch(e){}const r
 const REL=[["mes","Mês"],["tend","Tendências"],["hab","Hábitos"],["fut","Futuro"]];
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const pctS=v=>(v>0?"+":"")+Math.round(v*100)+"%";
-const despDe=m=>itemsOf(m).filter(i=>i.t==="D"&&noControle(i));
+const despDe=m=>consDe(m);
 const varDe=m=>despDe(m).filter(i=>!comprometido(i)); // gasto do dia a dia (sem fixos, parcelas e dívidas)
-// gasto do dia a dia pela DATA da compra (compras no cartão ficam na fatura do mês seguinte)
-function varPorData(ms){const set=new Set(ms),out=[];for(const x of [...ms,addM(ms.at(-1),1)])for(const i of varDe(x))if(i.d&&set.has(ymOf(i.d)))out.push(i);return out}
+// gasto do dia a dia dos meses ms, pela data da compra
+const varPorData=ms=>ms.flatMap(varDe);
 const somaPor=(its,k)=>{const o={};for(const i of its){const c=k(i);if(c)o[c]=(o[c]||0)+i.v}return o};
 // meses de referência para comparar com m: até 3 meses completos antes dele, dentro do controle
 const refMeses=m=>mesesCompletos(m,3);
@@ -809,43 +820,52 @@ const semDados=t=>`<div class="card"><div class="empty">${t}</div></div>`;
 const insight=(txt,tipo)=>`<div class="ins${tipo?" i-"+tipo:""}">${txt}</div>`;
 
 function relMes(m){
-  const its=itemsOf(m).filter(noControle),D=its.filter(i=>i.t==="D"),rec=tot(its,"R"),desp=tot(its,"D"),sobra=rec-desp;
-  if(!its.length)return semDados(`Sem lançamentos em ${mLab(m)} depois do início do controle.`);
-  const ref=refMeses(m),gm=somaPor(D,i=>i.g),gRef=ref.length?mediaPor(ref,i=>i.g):{},tRef=ref.length?ref.reduce((a,x)=>a+tot(despDe(x),"D"),0)/ref.length:0;
+  const im=inicioMes(),noM=i=>m>im||noControle(i),its=itemsOf(m);
+  const R=its.filter(i=>i.t==="R"&&noM(i)),P=its.filter(i=>i.t==="D"&&noM(i)),D=consDe(m);
+  const rec=tot(R,"R"),pago=tot(P,"D"),cons=tot(D,"D"),sobra=rec-pago;
+  if(!R.length&&!P.length&&!D.length)return semDados(`Sem lançamentos em ${mLab(m)} depois do início do controle.`);
+  const hoje=m===CUR?+todayStr().slice(8,10):0,f=hoje?ateDiaF(hoje):()=>true; // mês em andamento: compara até o mesmo dia
+  const ref=refMeses(m),Dc=D.filter(f),consC=tot(Dc,"D"),gm=somaPor(D,i=>i.g),gmc=somaPor(Dc,i=>i.g);
+  const gRef=ref.length?mediaPor(ref,i=>i.g):{},gRefC=ref.length?mediaPor(ref,i=>i.g,x=>despDe(x).filter(f)):{},tRef=ref.length?ref.reduce((a,x)=>a+tot(despDe(x).filter(f),"D"),0)/ref.length:0;
   const ins=[];
-  if(tRef)ins.push(insight(`Você gastou <b>${brl0(desp)}</b>, ${desp>tRef?`<b class="neg">${Math.round((desp/tRef-1)*100)}% acima</b>`:`<b class="pos">${Math.round((1-desp/tRef)*100)}% abaixo</b>`} da sua média (${brl0(tRef)}).`,desp>tRef?"neg":"pos"));
-  if(rec>0)ins.push(insight(sobra>=0?`Sobraram <b>${brl0(sobra)}</b>, ${Math.round(sobra/rec*100)}% da renda do mês.`:`O mês fechou <b class="neg">${brl0(sobra)}</b> no negativo.`,sobra>=0?"pos":"neg"));
-  if(ref.length){const dif=Object.keys({...gm,...gRef}).map(g=>({g,d:(gm[g]||0)-(gRef[g]||0),r:gRef[g]?(gm[g]||0)/gRef[g]-1:null})).filter(x=>Math.abs(x.d)>=50&&(x.r===null||Math.abs(x.r)>=.15));
+  if(tRef)ins.push(insight(`${hoje?`Até o dia ${hoje}, você gastou`:"Você gastou"} <b>${brl0(consC)}</b>, ${consC>tRef?`<b class="neg">${Math.round((consC/tRef-1)*100)}% acima</b>`:`<b class="pos">${Math.round((1-consC/tRef)*100)}% abaixo</b>`} da sua média${hoje?" no mesmo ponto do mês":""} (${brl0(tRef)}).`,consC>tRef?"neg":"pos"));
+  if(rec>0)ins.push(insight(sobra>=0?`${hoje?"Até agora, sobram":"Sobraram"} <b>${brl0(sobra)}</b>, ${Math.round(sobra/rec*100)}% da renda do mês.`:`O mês ${hoje?"está":"fechou"} <b class="neg">${brl0(sobra)}</b> no negativo.`,sobra>=0?"pos":"neg"));
+  if(ref.length){const dif=Object.keys({...gmc,...gRefC}).map(g=>({g,d:(gmc[g]||0)-(gRefC[g]||0),r:gRefC[g]?(gmc[g]||0)/gRefC[g]-1:null})).filter(x=>Math.abs(x.d)>=50&&(x.r===null||Math.abs(x.r)>=.15));
     const up=dif.filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0],dn=dif.filter(x=>x.d<0).sort((a,b)=>a.d-b.d)[0];
-    if(up)ins.push(insight(`<b>${esc(up.g)}</b> foi o que mais subiu: ${brl0(gm[up.g]||0)}${up.r!==null?` (${pctS(up.r)})`:""}, ${brl0(up.d)} a mais que a média.`,"neg"));
-    if(dn)ins.push(insight(`<b>${esc(dn.g)}</b> foi o que mais caiu: ${brl0(gm[dn.g]||0)} (${pctS(dn.r)}), ${brl0(-dn.d)} a menos que a média.`,"pos"))}
+    if(up)ins.push(insight(`<b>${esc(up.g)}</b> foi o que mais subiu: ${brl0(gmc[up.g]||0)}${up.r!==null?` (${pctS(up.r)})`:""}, ${brl0(up.d)} a mais que a média.`,"neg"));
+    if(dn)ins.push(insight(`<b>${esc(dn.g)}</b> foi o que mais caiu: ${brl0(gmc[dn.g]||0)} (${pctS(dn.r)}), ${brl0(-dn.d)} a menos que a média.`,"pos"))}
   const mt=Object.keys(S.cfg.metas||{}).filter(g=>+S.cfg.metas[g]>0);
-  if(mt.length){const est=mt.filter(g=>(gm[g]||0)>+S.cfg.metas[g]);ins.push(insight(`<b>${mt.length-est.length} de ${mt.length}</b> metas cumpridas${est.length?`; estouraram: ${est.map(g=>`${esc(g)} (+${brl0(gm[g]-S.cfg.metas[g])})`).join(", ")}`:""}.`,est.length?"neg":"pos"))}
+  if(mt.length){const est=mt.filter(g=>(gm[g]||0)>+S.cfg.metas[g]);ins.push(insight(`<b>${mt.length-est.length} de ${mt.length}</b> metas ${hoje?"dentro do limite até agora":"cumpridas"}${est.length?`; estouraram: ${est.map(g=>`${esc(g)} (+${brl0(gm[g]-S.cfg.metas[g])})`).join(", ")}`:""}.`,est.length?"neg":"pos"))}
   const V=D.filter(i=>!comprometido(i)),big=V.slice().sort((a,b)=>b.v-a.v)[0];
   if(big)ins.push(insight(`Maior gasto do dia a dia: <b>${esc(big.o||big.s||big.g)}</b>, ${brl0(big.v)} em ${dLab(big.d)}.`));
-  const VD=varPorData([m]);if(VD.length){const ate=m<CUR?diasMes(m):m===CUR?+todayStr().slice(8,10):0,d0=m===ymOf(inicioCtl())?+inicioCtl().slice(8,10):1,dias=Math.max(ate-d0+1,0);
-    const com=new Set(VD.map(i=>i.d)).size;if(dias>0)ins.push(insight(`Pela data das compras, o dia a dia custou <b>${brl0(tot(VD,"D")/dias)}</b> por dia em ${mLabS(m)}. ${dias-com} dia${dias-com===1?"":"s"} sem nenhum gasto.`))}
-  let h=`<div class="tiles"><div class="tile"><span>Receitas</span><b class="pos">${brl0(rec)}</b></div><div class="tile"><span>Despesas</span><b class="neg">${brl0(desp)}</b></div><div class="tile"><span>Sobra</span><b class="${sobra<0?"neg":""}">${brl0(sobra)}</b></div></div>`;
+  if(V.length){const ate=m<CUR?diasMes(m):hoje,d0=m===im?+inicioCtl().slice(8,10):1,dias=Math.max(ate-d0+1,0);
+    const com=new Set(V.filter(i=>i.d).map(i=>i.d)).size;if(dias>0)ins.push(insight(`O dia a dia custou <b>${brl0(tot(V,"D")/dias)}</b> por dia em ${mLabS(m)}. ${dias-com} dia${dias-com===1?"":"s"} sem nenhum gasto.`))}
+  // ponte entre consumo e caixa
+  const PS=new Set(P),antes=P.filter(i=>!comprometido(i)&&i.d&&ymOf(i.d)<m),depois=D.filter(i=>!PS.has(i));
+  const ponte=[antes.length?`${brl0(tot(antes,"D"))} do pago são compras de meses anteriores no cartão`:"",depois.length?`${brl0(tot(depois,"D"))} das compras deste mês vão para faturas seguintes`:""].filter(Boolean);
+  let h=`<div class="tiles t2"><div class="tile"><span>Receitas</span><b class="pos">${brl0(rec)}</b></div><div class="tile"><span>Consumo</span><b class="neg">${brl0(cons)}</b></div><div class="tile"><span>Pago no mês</span><b class="neg">${brl0(pago)}</b></div><div class="tile"><span>Sobra</span><b class="${sobra<0?"neg":""}">${brl0(sobra)}</b></div></div>
+  <div class="small muted" style="margin:6px 0 10px">Consumo = o que você comprou em ${mLabS(m)}, com o cartão pela data da compra. Pago = contas e faturas que venceram no mês; a sobra usa o pago.${ponte.length?" "+ponte.join("; ")+".":""}</div>`;
   h+=`<div class="card"><h2>Destaques de ${mLabS(m)}</h2>${ins.join("")}${ref.length?"":`<div class="small muted">As comparações com a média aparecem quando houver um mês completo antes deste.</div>`}</div>`;
   const gs=Object.keys(gm).sort((a,b)=>gm[b]-gm[a]),mx=gm[gs[0]]||1;
-  h+=`<div class="card"><h2>Para onde foi o dinheiro</h2>${gs.map(g=>`<div><div class="row sp"><span>${esc(g)}</span><span class="num">${brl0(gm[g])} <span class="small muted">${Math.round(gm[g]/desp*100)}%${gRef[g]?` · média ${brl0(gRef[g])}`:""}</span></span></div>${barra(gm[g],mx)}</div>`).join("")}</div>`;
+  h+=`<div class="card"><h2>Para onde foi o dinheiro</h2><div class="small muted">Consumo de ${mLabS(m)} por grupo${hoje?", até hoje":""}.</div>${gs.map(g=>`<div><div class="row sp"><span>${esc(g)}</span><span class="num">${brl0(gm[g])} <span class="small muted">${cons?Math.round(gm[g]/cons*100):0}%${gRef[g]?` · média ${brl0(gRef[g])}`:""}</span></span></div>${barra(gm[g],mx)}</div>`).join("")}</div>`;
   const top=V.slice().sort((a,b)=>b.v-a.v).slice(0,5);
-  if(top.length)h+=`<div class="card"><h2>Maiores gastos do dia a dia</h2>${top.map(i=>`<div class="vrow"><span class="dt">${dLab(i.d)}</span><span class="grow">${esc(i.o||i.s||i.g)} <span class="small muted">${esc(i.g)}</span></span><span class="num">${brl(i.v)}</span></div>`).join("")}</div>`;
+  if(top.length)h+=`<div class="card"><h2>Maiores gastos do dia a dia</h2>${top.map(i=>`<div class="vrow"><span class="dt">${i.d?dLab(i.d):"—"}</span><span class="grow">${esc(i.o||i.s||i.g)} <span class="small muted">${esc(i.g)}</span></span><span class="num">${brl(i.v)}</span></div>`).join("")}</div>`;
   return h;
 }
 
 function relTend(m){
   const ms=janela6(m).filter(x=>x<=m&&fracMes(x)>0);
   if(ms.length<2)return semDados(`As tendências precisam de pelo menos 2 meses desde o início do controle (${dataBR(inicioCtl())}).`);
-  const por=ms.map(x=>somaPor(despDe(x),i=>i.g)),gs=[...new Set(por.flatMap(o=>Object.keys(o)))];
-  const ult=por.at(-1),antC=por.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),ant=antC.length?antC:por.slice(0,-1),med=g=>ant.reduce((a,o)=>a+(o[g]||0),0)/ant.length;
+  const hoje=m===CUR?+todayStr().slice(8,10):0,f=hoje?ateDiaF(hoje):()=>true; // mês em andamento: médias até o mesmo dia
+  const por=ms.map(x=>somaPor(despDe(x),i=>i.g)),porC=ms.map(x=>somaPor(despDe(x).filter(f),i=>i.g)),gs=[...new Set(por.flatMap(o=>Object.keys(o)))];
+  const ult=porC.at(-1),antC=porC.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),ant=antC.length?antC:porC.slice(0,-1),med=g=>ant.reduce((a,o)=>a+(o[g]||0),0)/ant.length;
   gs.sort((a,b)=>(ult[b]||0)-(ult[a]||0));
   const totais=por.map(o=>Object.values(o).reduce((a,b)=>a+b,0)),mxT=Math.max(...totais,1);
-  let h=`<div class="card"><h2>Despesas mês a mês</h2>${ms.map((x,k)=>`<div class="row"><span class="small" style="width:52px">${mLabS(x)}${fracMes(x)<1?"*":""}</span><div class="grow">${barra(totais[k],mxT,"var(--neg)")}</div><span class="num small" style="width:72px;text-align:right">${brl0(totais[k])}</span></div>`).join("")}${ms.some(x=>fracMes(x)<1)?`<div class="small muted">* mês de início, só parte do mês.</div>`:""}</div>`;
+  let h=`<div class="card"><h2>Despesas mês a mês</h2><div class="small muted">Pela data da compra.</div>${ms.map((x,k)=>`<div class="row"><span class="small" style="width:52px">${mLabS(x)}${fracMes(x)<1?"*":x===CUR?"…":""}</span><div class="grow">${barra(totais[k],mxT,"var(--neg)")}</div><span class="num small" style="width:72px;text-align:right">${brl0(totais[k])}</span></div>`).join("")}${ms.some(x=>fracMes(x)<1)?`<div class="small muted">* mês de início, só parte do mês.</div>`:""}${ms.includes(CUR)&&fracMes(CUR)>=1?`<div class="small muted">… mês em andamento.</div>`:""}</div>`;
   const spark=g=>{const vs=por.map(o=>o[g]||0),mx=Math.max(...vs,1);return `<svg viewBox="0 0 ${vs.length*10} 24" width="${vs.length*10}" height="24" aria-hidden="true">${vs.map((v,k)=>`<rect x="${k*10+1}" y="${24-v/mx*22}" width="7" height="${Math.max(v/mx*22,1)}" rx="1" fill="${k===vs.length-1?"var(--accent)":"var(--muted)"}" opacity="${k===vs.length-1?1:.45}"/>`).join("")}</svg>`};
-  h+=`<div class="card"><h2>Grupos · ${mLabS(m)} vs média dos meses anteriores</h2>${gs.map(g=>{const md=med(g),v=ult[g]||0,r=md?v/md-1:null;return `<div class="row"><span class="grow">${esc(g)}</span>${spark(g)}<span class="num" style="width:70px;text-align:right">${brl0(v)}</span><span class="small ${r===null?"muted":r>.15?"neg":r<-.15?"pos":"muted"}" style="width:46px;text-align:right">${r===null?"novo":pctS(r)}</span></div>`}).join("")}</div>`;
+  h+=`<div class="card"><h2>Grupos · ${mLabS(m)} vs média dos meses anteriores</h2>${hoje?`<div class="small muted">Até o dia ${hoje}, comparado com o mesmo ponto dos meses anteriores.</div>`:""}${gs.map(g=>{const md=med(g),v=ult[g]||0,r=md?v/md-1:null;return `<div class="row"><span class="grow">${esc(g)}</span>${spark(g)}<span class="num" style="width:70px;text-align:right">${brl0(v)}</span><span class="small ${r===null?"muted":r>.15?"neg":r<-.15?"pos":"muted"}" style="width:46px;text-align:right">${r===null?"novo":pctS(r)}</span></div>`}).join("")}</div>`;
   // subgrupos que mais mudaram
-  const sp=ms.map(x=>somaPor(despDe(x),i=>i.s?i.g+" › "+i.s:null)),sU=sp.at(-1),sA0=sp.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),sA=sA0.length?sA0:sp.slice(0,-1),sm=k=>sA.reduce((a,o)=>a+(o[k]||0),0)/sA.length;
+  const sp=ms.map(x=>somaPor(despDe(x).filter(f),i=>i.s?i.g+" › "+i.s:null)),sU=sp.at(-1),sA0=sp.slice(0,-1).filter((o,k)=>fracMes(ms[k])>=1),sA=sA0.length?sA0:sp.slice(0,-1),sm=k=>sA.reduce((a,o)=>a+(o[k]||0),0)/sA.length;
   const ch=[...new Set(sp.flatMap(o=>Object.keys(o)))].map(k=>({k,d:(sU[k]||0)-sm(k),r:sm(k)?(sU[k]||0)/sm(k)-1:null})).filter(x=>Math.abs(x.d)>=40);
   const up=ch.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),dn=ch.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
   if(up.length||dn.length)h+=`<div class="card"><h2>Subgrupos que mais mudaram</h2>${up.map(x=>insight(`<b>${esc(x.k)}</b>: ${brl0(sU[x.k]||0)}, ${brl0(x.d)} acima da média${x.r!==null?` (${pctS(x.r)})`:""}.`,"neg")).join("")}${dn.map(x=>insight(`<b>${esc(x.k)}</b>: ${brl0(sU[x.k]||0)}, ${brl0(-x.d)} abaixo da média (${pctS(x.r)}).`,"pos")).join("")}</div>`;
@@ -1662,6 +1682,8 @@ document.addEventListener("click",e=>{
   if(a==="iniAuto"){delete S.cfg.inicioData;saveCfg();toast("Início automático: "+dataBR(inicioCtl())+".");render();return}
   if(a==="iniAntecipa"){S.cfg.inicioData=inicioAuto();saveCfg();toast("Início do controle: "+dataBR(S.cfg.inicioData)+".");render();return}
   if(a==="rel"){S.rel=v;render();$("main").scrollTop=0;return}
+  if(a==="ultMais"){S.ultN=(S.ultN||6)+15;render();return}
+  if(a==="ultMenos"){S.ultN=6;render();return}
   if(a==="relPdf"){relPdf();return}
   if(a==="tema"){aplicaTema(v);render();return}
   if(a==="recoCfg"){const d={renda:numIn((S.cfg.reco||{}).renda)};S.cfg.desp.forEach((g,ix)=>d["cls_"+ix]=clsDe(g.n));openSheet("reco",d);return}

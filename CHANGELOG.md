@@ -38,6 +38,8 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Gastos pela data da compra (consumo): relatórios Mês e Tendências, metas e gráficos por grupo contam compras no cartão no mês em que foram feitas. Relatório Mês mostra Consumo e Pago no mês; no mês em andamento compara até o mesmo dia.
+- Últimos lançamentos: botão "Mostrar mais" (15 por vez) e "Recolher".
 - Mais › Relatórios e análises: abas Mês, Tendências, Hábitos e Futuro, com destaques automáticos, e botão Gerar PDF (relatório completo para salvar ou imprimir).
 - Botão voltar do Android: fecha a folha aberta (como Cancelar) e volta das páginas de Mais; da primeira aba, volta para Lançar.
 - Mais › Cartões: ferramenta temporária para mover parcelas antigas para PARCELAS ANTERIORES (usada uma vez e removida).
