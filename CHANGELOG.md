@@ -9,6 +9,13 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.2 — 2026-12-05
+- Nova aba **Treino** na barra de baixo (Agenda · Treino · Lançar · Ajustes).
+- Cadastro da divisão da academia (A, B, C…), com nome, exercícios ou observações, e meta de treinos por semana.
+- "Treinei hoje" marca o próximo treino do rodízio; dá para escolher outro, registrar em outro dia, alterar ou apagar.
+- Treino da semana com a meta, e lista dos treinos do mês.
+- O treino feito aparece no dia da agenda e com um ponto verde na visão Mês.
+
 ### week-v1.1 — 2026-11-29
 - Visualização Dia, Semana ou Mês, escolhida no topo da agenda. O app abre sempre em Semana.
 - Mês: calendário com pontos por dia (compromissos, tarefas e atrasadas); tocar num dia abre esse dia.
