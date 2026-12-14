@@ -1243,7 +1243,7 @@ function renderSheet(){
   if(sh.type==="item"){
     h=`<h3>Editar lançamento</h3>${d.virt?`<div class="small muted">Lançamento previsto${d.fx?" (fixo)":" (parcela de dívida)"}. Ao salvar, ele fica registrado em ${mLab(d.m0)} com os valores que você informar.</div>`:""}${sin("s-v","v","Valor",d.v,dec)}${sin("s-o","o","Descrição",d.o)}
     <div class="row">${selG(d.t)}${selS(d.t)}</div><div class="row">${sin("s-d","d","Data",d.d,'type="date"')}${sin("s-m","m","Mês / fatura",d.m,'type="month"')}</div>${selC(d.t==="R")}
-    ${d.pg?`<label class="chk"><input id="s-prox" type="checkbox" data-sc="sh" data-k="prox" ${d.prox?"checked":""}> Aplicar valor, grupo e descrição às próximas parcelas (${d.pn}/${d.pt})</label>`:""}
+    ${d.pg?`<label class="chk"><input id="s-prox" type="checkbox" data-sc="sh" data-k="prox" ${d.prox?"checked":""}> Aplicar valor, grupo, descrição, forma de pagamento e mês às próximas parcelas (${d.pn}/${d.pt})</label>`:""}
     ${blocoFixo(d)}
     <button class="btn pri big" data-a="saveItem">Salvar</button>
     <div class="row wrap"><button class="btn dng" data-a="delItem" data-v="1">Excluir</button>${d.pg?`<button class="btn dng" data-a="delItem" data-v="2">Excluir esta e as próximas</button>`:""}<button class="btn" data-a="close">Cancelar</button></div>`;
@@ -1418,8 +1418,12 @@ function saveItem(){
   if(cfgMudou)saveCfg();
   if(d.m===d.m0){old.itens[ix]=it;saveMes(d.m0,old)}
   else{old.itens.splice(ix,1);if(it.fx||it.dv)(old.skip=old.skip||[]).push(it.fx||it.dv);saveMes(d.m0,old);const nw=clone(getMes(d.m));nw.itens.push(it);saveMes(d.m,nw)}
-  if(d.pg&&d.prox)for(const m in S.meses){if(m<=d.m)continue;const mes=clone(S.meses[m]);let ch=false;
-    for(const x of mes.itens)if(x.pg===d.pg&&x.pn>it.pn){x.v=it.v;x.o=it.o;x.g=it.g;x.s=it.s;ch=true}if(ch)saveMes(m,mes)}
+  if(d.pg&&d.prox){ // próximas parcelas: copia os dados e, se a fatura desta mudou de mês, desloca as seguintes igual (uma por fatura)
+    const nM=x=>+x.slice(0,4)*12+ +x.slice(5,7),dm=nM(d.m)-nM(d.m0),mov=[];
+    for(const m of Object.keys(S.meses)){const mes=clone(S.meses[m]);let ch=false;
+      mes.itens=mes.itens.filter(x=>{if(x.pg!==d.pg||!(x.pn>it.pn))return true;Object.assign(x,{v:it.v,o:it.o,g:it.g,s:it.s,c:it.c});ch=true;if(dm){mov.push([addM(m,dm),x]);return false}return true});
+      if(ch)saveMes(m,mes)}
+    for(const [m,x] of mov){const mes=clone(getMes(m));mes.itens.push(x);saveMes(m,mes)}}
   closeSheet();if(cfgMudou)ensureAuto();toast(d.fixoOn&&!d.fx?"Lançamento atualizado e cadastrado como fixo.":"Lançamento atualizado.");render();
 }
 function delItem(mode){
