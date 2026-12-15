@@ -5,7 +5,7 @@
 <!-- Fine · © 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados. Cópia, modificação ou distribuição sem autorização expressa são proibidas (Lei 9.609/98). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F2A24">
-<script>(function(){var t="escuro";try{t=localStorage.getItem("fine-tema")||"escuro"}catch(e){}if(t==="escuro")document.documentElement.dataset.theme="dark";else if(t==="claro")document.documentElement.dataset.theme="light"})();</script>
+<script>(function(){var t="escuro";try{t=localStorage.getItem("fine-tema")||"escuro"}catch(e){}if(t==="escuro")document.documentElement.dataset.theme="dark";else if(t==="claro")document.documentElement.dataset.theme="light";try{var z=localStorage.getItem("fine-texto");if(z&&z!=="n")document.documentElement.dataset.texto=z}catch(e){}})();</script>
 <link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Fine">
@@ -73,7 +73,7 @@ main>*{flex-shrink:0}
 .ins{padding:8px 10px;border-radius:10px;background:var(--surface-2,rgba(127,127,127,.08));margin:6px 0;font-size:14px;line-height:1.45;border-left:3px solid var(--line)}
 .ins.i-neg{border-left-color:var(--neg)}.ins.i-pos{border-left-color:var(--pos)}
 #print{display:none}
-@media print{body.imprimindo #app,body.imprimindo #sheet,body.imprimindo nav,body.imprimindo header{display:none!important}
+@media print{html body{zoom:1!important}#zoomReset{display:none!important}body.imprimindo #app,body.imprimindo #sheet,body.imprimindo nav,body.imprimindo header{display:none!important}
   html.imprimindo,body.imprimindo{overflow:visible!important;height:auto!important;background:#fff;color:#111}
   body.imprimindo #print{display:block;padding:8mm;color:#111;font-size:12px}
   body.imprimindo #print .card{break-inside:avoid;border:1px solid #ccc;box-shadow:none;background:#fff;margin:6px 0}
@@ -88,6 +88,9 @@ main>*{flex-shrink:0}
 .vrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.vrow:first-of-type{border-top:0}
 .vrow .dt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;width:42px}
 button,input,select{font-family:inherit;font-size:15px;color:inherit}
+input,select,textarea{font-size:16px} /* 16px ou mais: o iPhone não dá zoom sozinho ao tocar no campo */
+html[data-texto=g] body{zoom:1.12}html[data-texto=gg] body{zoom:1.25} /* texto maior: a tela se reorganiza, sem rolagem lateral */
+#zoomReset{position:fixed;left:0;top:0;transform-origin:0 0;z-index:60;display:none;background:var(--accent);color:#06201d;border:0;border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
@@ -130,7 +133,7 @@ input[type=text],input[type=email],input[type=password],input[type=date],input[t
 .invbox{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .it .bar{margin:6px 0 2px}
 .day{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-top:6px}
-.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .pill.w{background:var(--warn-soft);color:var(--warn)}
 .pill.n{background:var(--neg-soft);color:var(--neg)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles.t2{grid-template-columns:repeat(2,1fr)}
@@ -800,6 +803,9 @@ function vDividas(){
 
 /* ---------- mais ---------- */
 const TEMAS=[["escuro","Escuro"],["claro","Claro"],["sistema","Igual ao celular"]];
+const TEXTOS=[["n","Normal"],["g","Grande"],["gg","Maior"]];
+function textoAtual(){try{return localStorage.getItem("fine-texto")||"n"}catch(e){return "n"}}
+function aplicaTexto(t){try{localStorage.setItem("fine-texto",t)}catch(e){}const r=document.documentElement;if(t==="n")delete r.dataset.texto;else r.dataset.texto=t}
 function temaAtual(){try{return localStorage.getItem("fine-tema")||"escuro"}catch(e){return "escuro"}}
 function aplicaTema(t){try{localStorage.setItem("fine-tema",t)}catch(e){}const r=document.documentElement;
   if(t==="escuro")r.dataset.theme="dark";else if(t==="claro")r.dataset.theme="light";else delete r.dataset.theme;}
@@ -964,7 +970,8 @@ function vMais(){
     <label class="fld">Escolher outra data<input id="ini-d" type="date" value="${esc(inicioCtl())}"></label>
     <div class="row wrap"><button class="btn" data-a="iniSave">Salvar data</button>${S.cfg.inicioData?`<button class="btn lnk" data-a="iniAuto">Usar automático</button>`:""}</div>
     ${S.cfg.inicioData&&inicioAuto()&&inicioAuto()<S.cfg.inicioData?`<div class="banner">Há lançamentos desde ${dataBR(inicioAuto())}, antes do início escolhido. <button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(inicioAuto())}</button></div>`:""}</div>
-  <div class="card"><h2>Aparência</h2><div class="subtabs">${TEMAS.map(([k,l])=>`<button data-a="tema" data-v="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join("")}</div></div>
+  <div class="card"><h2>Aparência</h2><div class="subtabs">${TEMAS.map(([k,l])=>`<button data-a="tema" data-v="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join("")}</div>
+  <div class="small muted" style="margin:10px 0 6px">Tamanho do texto. Aumenta tudo e reorganiza a tela, sem precisar dar zoom.</div><div class="subtabs">${TEXTOS.map(([k,l])=>`<button data-a="texto" data-v="${k}" aria-pressed="${textoAtual()===k}">${l}</button>`).join("")}</div></div>
   <div class="card list"><h2>Exportar e importar</h2>
   <button class="go" data-a="xlsAno"><span><span style="display:block">Excel completo</span><span class="small muted">Planilha do seu modelo: resumo, anual, dívidas e economias de um ano</span></span><span class="muted">.xlsx</span></button>
   <button class="go" data-a="backup"><span><span style="display:block">Excel backup</span><span class="small muted">Todos os dados, para guardar ou restaurar no app</span></span><span class="muted">.xlsx</span></button>
@@ -1690,6 +1697,7 @@ document.addEventListener("click",e=>{
   if(a==="ultMenos"){S.ultN=6;render();return}
   if(a==="relPdf"){relPdf();return}
   if(a==="tema"){aplicaTema(v);render();return}
+  if(a==="texto"){aplicaTexto(v);render();return}
   if(a==="recoCfg"){const d={renda:numIn((S.cfg.reco||{}).renda)};S.cfg.desp.forEach((g,ix)=>d["cls_"+ix]=clsDe(g.n));openSheet("reco",d);return}
   if(a==="saveReco"){const d=S.sheet.d,cls={};S.cfg.desp.forEach((g,ix)=>cls[g.n]=d["cls_"+ix]||"V");S.cfg.reco={renda:r2(parseVal(d.renda)),cls};saveCfg();closeSheet();toast("Dicas ajustadas.");render();return}
   if(a==="applyReco"){const SG=sugestoes(baseReco());let n=0;for(const x of SG.lista)if(Math.abs(x.sug-x.atual)>=10){S.cfg.metas[x.g]=x.sug;n++}saveCfg();toast(n+" meta"+(n>1?"s":"")+" atualizada"+(n>1?"s":"")+".");render();return}
@@ -1903,6 +1911,12 @@ function appStart(db,user){
   },fail);
 }
 function checkReady(){if(S.got.cfg&&S.got.meses){clearTimeout(slowT);S.slow=false;if(!S.ready){S.ready=true;migraEcon();ensureAuto()}}}
+/* zoom com os dedos: mostra um botão para voltar ao tamanho normal */
+function resetZoom(){const m=document.querySelector('meta[name=viewport]'),c=m.getAttribute("content");const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
+  m.setAttribute("content",c.replace(/,\s*maximum-scale=[\d.]+/,"")+", maximum-scale=1");setTimeout(()=>m.setAttribute("content",c),500)}
+(function(){const vv=window.visualViewport;if(!vv)return;const b=document.createElement("button");b.id="zoomReset";b.type="button";b.textContent="Voltar ao tamanho normal";b.onclick=resetZoom;document.body.appendChild(b);
+  const up=()=>{const z=vv.scale>1.05;b.style.display=z?"block":"none";if(z)b.style.transform=`translate(${vv.offsetLeft+vv.width/2}px,${vv.offsetTop+vv.height-24}px) scale(${1/vv.scale}) translate(-50%,-100%)`};
+  vv.addEventListener("resize",up);vv.addEventListener("scroll",up);up()})();
 addEventListener("online",()=>render());addEventListener("offline",()=>render());
 fromHash();render();
 </script>
