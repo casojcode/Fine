@@ -90,7 +90,7 @@ main>*{flex-shrink:0}
 button,input,select{font-family:inherit;font-size:15px;color:inherit}
 input,select,textarea{font-size:16px} /* 16px ou mais: o iPhone não dá zoom sozinho ao tocar no campo */
 html[data-texto=g] body{zoom:1.12}html[data-texto=gg] body{zoom:1.25} /* texto maior: a tela se reorganiza, sem rolagem lateral */
-#zoomReset{position:fixed;left:0;top:0;transform-origin:0 0;z-index:60;display:none;background:var(--accent);color:#06201d;border:0;border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#zoomReset{position:fixed;left:0;top:0;transform-origin:0 0;z-index:60;display:none;background:var(--ink);color:var(--bg);border:2px solid var(--accent);border-radius:999px;padding:11px 18px;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
@@ -1914,8 +1914,9 @@ function checkReady(){if(S.got.cfg&&S.got.meses){clearTimeout(slowT);S.slow=fals
 /* zoom com os dedos: mostra um botão para voltar ao tamanho normal */
 function resetZoom(){const m=document.querySelector('meta[name=viewport]'),c=m.getAttribute("content");const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   m.setAttribute("content",c.replace(/,\s*maximum-scale=[\d.]+/,"")+", maximum-scale=1");setTimeout(()=>m.setAttribute("content",c),500)}
-(function(){const vv=window.visualViewport;if(!vv)return;const b=document.createElement("button");b.id="zoomReset";b.type="button";b.textContent="Voltar ao tamanho normal";b.onclick=resetZoom;document.body.appendChild(b);
-  const up=()=>{const z=vv.scale>1.05;b.style.display=z?"block":"none";if(z)b.style.transform=`translate(${vv.offsetLeft+vv.width/2}px,${vv.offsetTop+vv.height-24}px) scale(${1/vv.scale}) translate(-50%,-100%)`};
+(function(){const vv=window.visualViewport;if(!vv)return;const b=document.createElement("button");b.id="zoomReset";b.type="button";b.textContent="↺ Voltar ao tamanho normal";b.onclick=resetZoom;document.body.appendChild(b);
+  const pr=document.createElement("div");pr.style.cssText="position:fixed;top:0;left:0;width:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";document.body.appendChild(pr); // altura do entalhe/barra de status
+  const up=()=>{const z=vv.scale>1.05;b.style.display=z?"block":"none";if(z)b.style.transform=`translate(${vv.offsetLeft+vv.width/2}px,${vv.offsetTop+(12+(parseFloat(getComputedStyle(pr).paddingTop)||0))/vv.scale}px) scale(${1/vv.scale}) translate(-50%,0)`};
   vv.addEventListener("resize",up);vv.addEventListener("scroll",up);up()})();
 addEventListener("online",()=>render());addEventListener("offline",()=>render());
 fromHash();render();

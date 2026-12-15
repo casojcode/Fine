@@ -48,6 +48,7 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 - Lançar: formas de pagamento numa linha só, com rolagem para o lado, ordenadas pelas que você mais usa (o botão Lançar não desce mais).
 
 ### pessoal-v1.4 — 2026-11-18
+- Botão "Voltar ao tamanho normal" no topo da tela, com cor contrastante (não fica mais por cima do Lançar).
 - iPhone: campos com texto de 16px (o Safari não dá mais zoom sozinho ao tocar num campo, que deixava a tela com rolagem lateral); botão "Voltar ao tamanho normal" quando a tela está com zoom; Mais › Aparência › Tamanho do texto (Normal, Grande, Maior), que aumenta e reorganiza a tela.
 - Editar parcela com "aplicar às próximas": agora leva também a forma de pagamento e, se a fatura mudar de mês, desloca as parcelas seguintes igual.
 - Gastos pela data da compra (consumo): relatórios Mês e Tendências, metas e gráficos por grupo contam compras no cartão no mês em que foram feitas. Relatório Mês mostra Consumo e Pago no mês; no mês em andamento compara até o mesmo dia.
