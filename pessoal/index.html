@@ -207,7 +207,7 @@ const r2=v=>Math.round(v*100)/100;
 function parseVal(s){s=String(s==null?"":s).trim().replace(/[R$\s]/g,"");if(!s)return 0;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isFinite(n)?n:0}
 const numIn=v=>v?String(r2(v)).replace(".",","):"";
 function dateInMonth(ym,day){const [y,m]=ym.split("-").map(Number);const last=new Date(y,m,0).getDate();return ym+"-"+p2(Math.min(Math.max(+day||1,1),last))}
-function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),3200)}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),Math.max(3200,t.length*55))}
 
 /* ---------- regras de negócio (funções puras) ---------- */
 // Mês da fatura (mês do vencimento) de uma compra no cartão.
@@ -519,10 +519,12 @@ function doLancar(){
       mes.itens.push({...base,id:uid(),d:k===pa?F.d:dateInMonth(addM(ymOf(F.d),k-pa),day),v:vp,pn:k,pt,pg,ts:Date.now()+k-pa});saveMes(m,mes)}
     msg=`Lançadas ${pt-pa+1} parcelas de ${brl(vp)} (${mLabS(fat)} a ${mLabS(addM(fat,pt-pa))}).`;
   }else{
-    const mes=clone(getMes(fat));mes.itens.push({...base,id:uid(),v:r2(v),ts:Date.now()});saveMes(fat,mes);
+    const it={...base,id:uid(),v:r2(v),ts:Date.now()};const mes=clone(getMes(fat));mes.itens.push(it);saveMes(fat,mes);
     msg=`Lançado: ${brl(v)} em ${F.g}${card?" · fatura "+mLabS(fat):""}.`;
+    if(it.t==="R"&&!recRegular(it))msg+=` Já conta no saldo de ${mLabS(fat)}. A projeção e as dicas usam só a renda fixa.`;
   }
-  F=newForm(F);toast(msg);render();
+  const ini=S.cfg.inicioData;if(ini&&F.d<ini&&!(F.t==="D"&&F.parc))msg+=` A data é anterior ao início do controle (${dataBR(ini)}).`;
+  fixaInicio();F=newForm(F);toast(msg);render();
 }
 
 const PERIODOS=[["mes","Mês"],["3","3M"],["6","6M"],["ano","Ano"],["ini","Tudo"]];
@@ -579,7 +581,10 @@ function tilesMes(m){const its=itemsOf(m),rec=tot(its,"R"),desp=tot(its,"D"),sal
 /* ---------- início do controle ---------- */
 // data a partir da qual os lançamentos estão completos: escolhida em Mais ou o primeiro lançamento feito à mão
 var _ini; // recalculado a cada tela (render)
-function inicioAuto(){if(_ini!==undefined)return _ini;let min=null;for(const m in S.meses)for(const i of S.meses[m].itens)if(manual(i)&&!i.pt&&i.d&&(!min||i.d<min))min=i.d;return _ini=min} // parceladas ficam de fora: costumam levar a data da compra antiga
+function inicioAuto(){if(_ini!==undefined)return _ini;let min=null;for(const m in S.meses)for(const i of S.meses[m].itens)if(i.t==="D"&&manual(i)&&!i.pt&&i.d&&(!min||i.d<min))min=i.d;return _ini=min} // só gastos à vista: parceladas costumam levar a data da compra antiga, e receitas não dizem se os gastos estão completos
+// grava o início na primeira vez (1º gasto à vista); lançamentos com data anterior não mudam mais o início sozinhos
+function fixaInicio(){if(!S.cfg||S.cfg.inicioData)return;_ini=undefined;const a=inicioAuto();if(a){S.cfg.inicioData=a;S.cfg.inicioAuto=true;saveCfg()}}
+const antesDoInicio=()=>{const a=inicioAuto(),c=S.cfg&&S.cfg.inicioData;return a&&c&&a<c&&!(S.cfg.iniIgn&&S.cfg.iniIgn<=a)?a:null};
 const inicioCtl=()=>(S.cfg&&S.cfg.inicioData)||inicioAuto()||todayStr();
 const inicioMes=()=>ymOf(inicioCtl());
 const diasMes=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
@@ -639,7 +644,8 @@ function vInicio(){
     for(const v of invs())if(v.liq==="venc"&&v.venc&&v.venc>=hj&&v.venc<=l30)al.push(`<div class="row sp"><span>${esc(v.n)} vence em ${dataBR(v.venc)}</span><span class="pill w">investimento</span></div>`)}
   for(const d of S.cfg.dividas||[]){if(!d.folha||d.salAjust)continue;const fim=divFim(d);if(!fim||fim>=CUR)continue;
     al.push(`<div><div>${esc(d.nome)} terminou em ${mLabS(fim)}: seu salário deve subir cerca de ${brl0(divVolta(d))}.</div><div class="row wrap"><button class="btn lnk" data-a="ajSal" data-v="${d.id}">Atualizar salário</button><button class="btn lnk" data-a="ajSalIgn" data-v="${d.id}">Ignorar</button></div></div>`)}
-  if(m>=CUR){const e=estimativas();for(let k=1;k<=3;k++){const x=addM(CUR,k),t=itemsOf(x),sd=tot(t,"R")+e.r-tot(t,"D")-e.d(x);if(sd<0){al.push(`<div class="row sp"><span>${mLab(x)} deve fechar no vermelho</span><span class="pill n">${brl0(sd)}</span></div>`);break}}}
+  {const a=antesDoInicio();if(a)al.push(`<div><div>Há gastos lançados desde ${dataBR(a)}, antes do início do controle (${dataBR(S.cfg.inicioData)}). Eles só entram em médias, metas e projeções se você antecipar o início.</div><div class="row wrap"><button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(a)}</button><button class="btn lnk" data-a="iniIgn">Manter ${dataBR(S.cfg.inicioData)}</button></div></div>`)}
+  if(m>=CUR){const e=estimativas();for(let k=1;k<=3;k++){const x=addM(CUR,k),t=itemsOf(x),sd=tot(t,"R")-tot(t,"D")-e.d(x);if(sd<0){al.push(`<div class="row sp"><span>${mLab(x)} deve fechar no vermelho</span><span class="pill n">${brl0(sd)}</span></div>`);break}}}
   if(al.length)h+=`<div class="card"><h2>Atenção</h2>${al.join("")}</div>`;
   // próximos vencimentos
   const V=vencimentos();
@@ -677,17 +683,19 @@ const ALVO={E:.5,V:.3,P:.2};
 function baseReco(){
   // meses completos recentes com lançamentos (até 3), para médias
   const ms=mesesCompletos(CUR,3).filter(m=>getMes(m).itens.length);
-  const n=ms.length;const grp={};let rec=0;
-  for(const m of ms){for(const i of getMes(m).itens)if(i.t==="R")rec+=i.v;
+  const n=ms.length;const grp={};let rec=0,recX=0;
+  for(const m of ms){for(const i of getMes(m).itens)if(i.t==="R"){if(recRegular(i))rec+=i.v;else recX+=i.v}
     for(const i of consDe(m)){const g=grp[i.g]||(grp[i.g]={tot:0,fixo:0});g.tot+=i.v;if(comprometido(i))g.fixo+=i.v}}
   for(const g in grp){grp[g].tot/=n||1;grp[g].fixo/=n||1}
   const recFix=(S.cfg.fixos||[]).filter(f=>f.t==="R"&&f.ativo!==false).reduce((a,f)=>a+(+f.v||0),0);
   const manual=+((S.cfg.reco||{}).renda)||0;
-  const renda=manual||(n?rec/n:0)||recFix;
-  const fonte=manual?"informada por você":n&&rec?`média das receitas de ${ms.length===1?mLabS(ms[0]):mLabS(ms.at(-1))+" a "+mLabS(ms[0])}`:recFix?"receitas fixas cadastradas":"";
+  const per=ms.length===1?mLabS(ms[0]):mLabS(ms.at(-1))+" a "+mLabS(ms[0]);
+  const todas=!manual&&!rec&&!recFix&&n&&recX; // sem salário cadastrado como fixo: usa todas as receitas
+  const renda=manual||(n?rec/n:0)||recFix||(todas?recX/n:0);
+  const fonte=manual?"informada por você":n&&rec?`média da renda fixa de ${per}`:recFix?"receitas fixas cadastradas":todas?`média de todas as receitas de ${per}; cadastre o salário em Mais › Lançamentos fixos para separar a renda extra`:"";
   // aplicado em investimentos (aportes − resgates), média
   let apl=0;for(const m of ms)apl+=econMes(m).apl;apl=n?apl/n:0;
-  return {ms,n,grp,renda,fonte,apl};
+  return {ms,n,grp,renda,fonte,apl,extra:n&&!todas?recX/n:0};
 }
 function sugestoes(B){
   const tot={E:0,V:0,P:0};for(const g in B.grp)tot[clsDe(g)]+=B.grp[g].tot;
@@ -708,7 +716,7 @@ function vDicas(){
   const real={E:SG.tot.E/R,V:SG.tot.V/R,P:Math.max(R-SG.tot.E-SG.tot.V,0)/R};
   const nome={E:"Necessidades",V:"Desejos",P:"Futuro (sobra para guardar)"};
   h+=`<div class="card"><div class="row sp"><h2>Regra 50/30/20</h2><button class="btn lnk" data-a="recoCfg">Ajustar</button></div>
-  <div class="small muted">Renda considerada: <b>${brl0(R)}</b> por mês (${esc(B.fonte)}). Gastos: média de ${B.n===1?"1 mês":B.n+" meses"}.</div>`;
+  <div class="small muted">Renda considerada: <b>${brl0(R)}</b> por mês (${esc(B.fonte)}). Gastos: média de ${B.n===1?"1 mês":B.n+" meses"}.${B.extra>=1&&!+((S.cfg.reco||{}).renda)?` Renda extra (média de ${brl0(B.extra)}) não entra: o que vier dela é sobra.`:""}</div>`;
   for(const c of ["E","V","P"]){const p=real[c],a=ALVO[c],ruim=c==="P"?p<a:p>a;
     h+=`<div><div class="row sp"><span>${nome[c]}</span><span class="num ${ruim?"neg":"pos"}">${Math.round(p*100)}% <span class="muted small">/ ${a*100}%</span></span></div><div class="bar" style="margin:6px 0 2px"><i class="${ruim&&c!=="P"?"over":""}" style="width:${Math.min(p,1)*100}%"></i><u style="left:${a*100}%"></u></div></div>`}
   h+=`</div>`;
@@ -966,10 +974,10 @@ function vMais(){
 </div>
   <div class="card"><h2>Início do controle</h2>
     <div class="small muted">A partir desta data seus lançamentos estão completos. Orçado x realizado, médias, dicas e projeções só consideram o período depois dela.</div>
-    <div class="row sp"><span>${dataBR(inicioCtl())}</span><span class="pill">${S.cfg.inicioData?"escolhida":"automática: 1º lançamento à vista"}</span></div>
+    <div class="row sp"><span>${dataBR(inicioCtl())}</span><span class="pill">${S.cfg.inicioData?(S.cfg.inicioAuto?"1º gasto à vista":"escolhida"):"automática: 1º gasto à vista"}</span></div>
     <label class="fld">Escolher outra data<input id="ini-d" type="date" value="${esc(inicioCtl())}"></label>
-    <div class="row wrap"><button class="btn" data-a="iniSave">Salvar data</button>${S.cfg.inicioData?`<button class="btn lnk" data-a="iniAuto">Usar automático</button>`:""}</div>
-    ${S.cfg.inicioData&&inicioAuto()&&inicioAuto()<S.cfg.inicioData?`<div class="banner">Há lançamentos desde ${dataBR(inicioAuto())}, antes do início escolhido. <button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(inicioAuto())}</button></div>`:""}</div>
+    <div class="row wrap"><button class="btn" data-a="iniSave">Salvar data</button>${S.cfg.inicioData&&inicioAuto()&&inicioAuto()>S.cfg.inicioData?`<button class="btn lnk" data-a="iniAuto">Usar o 1º gasto à vista (${dataBR(inicioAuto())})</button>`:""}</div>
+    ${S.cfg.inicioData&&inicioAuto()&&inicioAuto()<S.cfg.inicioData?`<div class="banner">Há gastos lançados desde ${dataBR(inicioAuto())}, antes do início. Eles não entram em médias, metas e projeções. <button class="btn lnk" data-a="iniAntecipa">Antecipar para ${dataBR(inicioAuto())}</button></div>`:""}</div>
   <div class="card"><h2>Aparência</h2><div class="subtabs">${TEMAS.map(([k,l])=>`<button data-a="tema" data-v="${k}" aria-pressed="${temaAtual()===k}">${l}</button>`).join("")}</div>
   <div class="small muted" style="margin:10px 0 6px">Tamanho do texto. Aumenta tudo e reorganiza a tela, sem precisar dar zoom.</div><div class="subtabs">${TEXTOS.map(([k,l])=>`<button data-a="texto" data-v="${k}" aria-pressed="${textoAtual()===k}">${l}</button>`).join("")}</div></div>
   <div class="card list"><h2>Exportar e importar</h2>
@@ -983,6 +991,10 @@ function vMais(){
 const back=()=>`<div><button class="btn lnk" data-a="sub" data-v="">‹ Voltar</button></div>`;
 /* ---------- relatórios de planejamento ---------- */
 const comprometido=i=>!!(i.fx||i.dv||i.pt);
+// receita regular: vem de um fixo (ou da volta de um desconto em folha) ou repete um fixo (mesmo grupo e subgrupo, ou mesma descrição).
+// O resto é renda extra: conta no saldo do mês, mas não entra na projeção nem na renda das dicas.
+const jaFixoR=i=>(S.cfg.fixos||[]).some(f=>f.t==="R"&&f.g===i.g&&((f.s&&f.s===i.s)||(f.o&&i.o&&f.o.toLowerCase()===i.o.toLowerCase())));
+const recRegular=i=>i.t==="R"&&(!!(i.fx||i.fd)||jaFixoR(i));
 function estimativas(){ // gastos variáveis: média dos meses fechados desde o início do controle, completada pelas metas
   const fx=S.cfg.fixos||[];
   const jaFixo=i=>fx.some(f=>f.t===i.t&&f.g===i.g&&((f.s&&f.s===i.s)||(f.o&&i.o&&f.o.toLowerCase()===i.o.toLowerCase())));
@@ -1084,10 +1096,10 @@ function vRel(){
   P.comp=h;h="";
   // 2. projeção dos próximos 12 meses
   const e=estimativas();let ac=0;
-  const pr=[];for(let k=1;k<=12;k++){const x=addM(CUR,k),t=itemsOf(x);const entra=tot(t,"R")+e.r,sai=tot(t,"D")+e.d(x);ac+=entra-sai;pr.push({x,entra,sai,saldo:entra-sai,ac})}
+  const pr=[];for(let k=1;k<=12;k++){const x=addM(CUR,k),t=itemsOf(x);const entra=tot(t,"R"),sai=tot(t,"D")+e.d(x);ac+=entra-sai;pr.push({x,entra,sai,saldo:entra-sai,ac})}
   const neg=pr.filter(q=>q.saldo<0);
   h+=`<div class="card"><h2>Projeção dos próximos 12 meses</h2>
-  <div class="small muted">Entra = receitas fixas${e.r?" + "+brl0(e.r)+" de média das outras receitas":""}. Sai = fixos, parcelas e dívidas já previstos + ${brl0(e.d(addM(CUR,1)))} de gastos variáveis em ${mLabS(addM(CUR,1))} ${e.est?(e.n?`(estimado: ${e.n} ${e.n===1?"mês real":"meses reais"} + ${3-e.n} de meta)`:"(estimado pelas metas, sem mês fechado ainda)"):e.n?`(média de ${e.n} ${e.n===1?"mês":"meses"})`:"(sem histórico ainda)"}. ${e.est?"~ = inclui estimativa pelas metas (meta do grupo menos o já previsto nele). ":""}Valores em R$.</div>
+  <div class="small muted">Entra = receitas fixas. Renda extra não entra${e.r&&(S.cfg.fixos||[]).some(f=>f.t==="R"&&f.ativo!==false)?` (média de ${brl0(e.r)} por mês ${e.n===1?"no último mês fechado":`nos últimos ${e.n} meses fechados`})`:""}: quando vier, é sobra. Sai = fixos, parcelas e dívidas já previstos + ${brl0(e.d(addM(CUR,1)))} de gastos variáveis em ${mLabS(addM(CUR,1))} ${e.est?(e.n?`(estimado: ${e.n} ${e.n===1?"mês real":"meses reais"} + ${3-e.n} de meta)`:"(estimado pelas metas, sem mês fechado ainda)"):e.n?`(média de ${e.n} ${e.n===1?"mês":"meses"})`:"(sem histórico ainda)"}. ${e.est?"~ = inclui estimativa pelas metas (meta do grupo menos o já previsto nele). ":""}Valores em R$.</div>
   <div style="overflow-x:auto"><table><tr><th>Mês</th><th>Entra</th><th>Sai</th><th>Saldo</th><th>Acum.</th></tr>
   ${pr.map(q=>`<tr><td>${mLabS(q.x)}</td><td class="num">${n0(q.entra)}</td><td class="num">${e.est?"~":""}${n0(q.sai)}</td><td class="num ${q.saldo<0?"neg":"pos"}">${n0(q.saldo)}</td><td class="num ${q.ac<0?"neg":""}">${n0(q.ac)}</td></tr>`).join("")}</table></div>
   ${neg.length?`<div class="banner">${neg.length} ${neg.length===1?"mês fecha":"meses fecham"} no vermelho: ${neg.slice(0,6).map(q=>mLabS(q.x)).join(", ")}${neg.length>6?"…":""}.</div>`:""}
@@ -1689,9 +1701,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="f-v")
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;const a=b.dataset.a,v=b.dataset.v;
-  if(a==="iniSave"){const v=($("ini-d")||{}).value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")){toast("Escolha uma data.");return}S.cfg.inicioData=v;saveCfg();toast("Início do controle: "+dataBR(v)+".");render();return}
-  if(a==="iniAuto"){delete S.cfg.inicioData;saveCfg();toast("Início automático: "+dataBR(inicioCtl())+".");render();return}
-  if(a==="iniAntecipa"){S.cfg.inicioData=inicioAuto();saveCfg();toast("Início do controle: "+dataBR(S.cfg.inicioData)+".");render();return}
+  if(a==="iniSave"){const v=($("ini-d")||{}).value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")){toast("Escolha uma data.");return}S.cfg.inicioData=v;delete S.cfg.inicioAuto;saveCfg();toast("Início do controle: "+dataBR(v)+".");render();return}
+  if(a==="iniAuto"){delete S.cfg.inicioData;fixaInicio();toast("Início do controle: "+dataBR(inicioCtl())+" (1º gasto à vista).");render();return}
+  if(a==="iniIgn"){S.cfg.iniIgn=inicioAuto();saveCfg();toast("Mantido o início em "+dataBR(inicioCtl())+".");render();return}
+  if(a==="iniAntecipa"){S.cfg.inicioData=inicioAuto();delete S.cfg.inicioAuto;delete S.cfg.iniIgn;saveCfg();toast("Início do controle: "+dataBR(S.cfg.inicioData)+".");render();return}
   if(a==="rel"){S.rel=v;render();$("main").scrollTop=0;return}
   if(a==="ultMais"){S.ultN=(S.ultN||6)+15;render();return}
   if(a==="ultMenos"){S.ultN=6;render();return}
@@ -1910,7 +1923,7 @@ function appStart(db,user){
     render();
   },fail);
 }
-function checkReady(){if(S.got.cfg&&S.got.meses){clearTimeout(slowT);S.slow=false;if(!S.ready){S.ready=true;migraEcon();ensureAuto()}}}
+function checkReady(){if(S.got.cfg&&S.got.meses){clearTimeout(slowT);S.slow=false;if(!S.ready){S.ready=true;migraEcon();ensureAuto();fixaInicio()}}}
 /* zoom com os dedos: mostra um botão para voltar ao tamanho normal */
 function resetZoom(){const m=document.querySelector('meta[name=viewport]'),c=m.getAttribute("content");const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   m.setAttribute("content",c.replace(/,\s*maximum-scale=[\d.]+/,"")+", maximum-scale=1");setTimeout(()=>m.setAttribute("content",c),500)}
