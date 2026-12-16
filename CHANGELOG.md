@@ -40,6 +40,11 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Pessoal
 
+### pessoal-v1.6 — 2026-12-16
+- Renda extra não entra mais na projeção nem na renda das Dicas: uma renda avulsa não vira renda de todos os meses. Contam só as receitas fixas (e os lançamentos que repetem um fixo); a média da renda extra aparece à parte, como "não entra". Sem nenhuma receita fixa cadastrada, as Dicas usam todas as receitas, com aviso para cadastrar o salário.
+- Ao lançar uma receita avulsa, o aviso explica que ela já conta no saldo do mês, mas não na projeção e nas dicas.
+- Início do controle: passa a ser o 1º **gasto** à vista (receitas não contam) e fica gravado na primeira vez. Um lançamento com data anterior não muda mais o início sozinho: o aviso de Lançar e um alerta no Início perguntam se você quer antecipar ou manter a data.
+
 ### pessoal-v1.5 — 2026-11-25
 - Planejar › Projeção: gastos variáveis estimados pelas metas enquanto não houver 3 meses fechados (por grupo, meses reais + meta menos o já previsto no grupo). O histórico começa no primeiro mês fechado com gasto do dia a dia; valores com estimativa aparecem com "~". O alerta de mês no vermelho do Início usa a mesma estimativa.
 - Comprometido e livre (Início e Relatórios): no mês corrente mostra "Sobra até agora" e a previsão no fim do mês, descontando o que falta gastar até a meta de cada grupo.
