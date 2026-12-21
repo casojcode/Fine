@@ -86,11 +86,6 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .nrow .tx{flex:1;min-width:0;display:flex;flex-direction:column} .nrow .tx b{font-weight:600;font-size:14px}
 .nrow .tx span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nrow>svg{color:var(--muted)}
-/* Aba Notas */
-.campo{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:23px;background:var(--surface);border:1px solid var(--line);color:var(--muted);text-align:left;width:100%;font-size:15px}
-.sem.atual{border:2px solid var(--accent)} .sem .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.sem .hd b{font-family:var(--display);font-weight:600;font-size:17px;display:block} .sem.atual h2{color:var(--accent)}
-.sem .ft a,.sem .ft button{border:0;background:none;padding:0;color:var(--accent);font-weight:600;font-size:12.5px}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .weeknav .arr{width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center}
 .weeknav .mid{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 8px;min-height:44px;justify-content:center}
@@ -134,6 +129,48 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .cont .bar{display:block;height:6px} .cont .bar>span{display:block;height:6px;border-radius:3px;background:var(--pos)}
 .cont b{font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
 .cont .atras .cb small{color:var(--warn);font-weight:600} .cont .atras .bar>span{background:var(--warn)}
+/* Rotinas: placar, níveis, barras da semana, botões de marcar */
+.placar{border:2px solid var(--accent)}
+.pl{display:flex;align-items:baseline;gap:8px} .pl b{font-family:var(--display);font-weight:600;font-size:44px;line-height:1;font-variant-numeric:tabular-nums} .pl b.ng{color:var(--neg)} .pl span{color:var(--muted)}
+.frase{margin:0;font-family:var(--display);font-size:17px;font-weight:500;line-height:1.35}
+.nv{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.nv.bronze{border-color:#B0703A;background:#F6E7D9;color:#5A3A1C} .nv.prata{border-color:#7C8A8E;background:#E8EDEE;color:#2A3134} .nv.ouro{border-color:#B88A12;background:#FBF0CF;color:#4A3A0A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nv.bronze{background:#3A2A1C;color:#F1E0CF} :root:not([data-theme="light"]) .nv.prata{background:#2A3134;color:#E3EAEC} :root:not([data-theme="light"]) .nv.ouro{background:#3A3014;color:#F6E7B8}}
+:root[data-theme="dark"] .nv.bronze{background:#3A2A1C;color:#F1E0CF} :root[data-theme="dark"] .nv.prata{background:#2A3134;color:#E3EAEC} :root[data-theme="dark"] .nv.ouro{background:#3A3014;color:#F6E7B8}
+.rbars{position:relative;height:calc(var(--ph) + var(--nh) + 22px);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.rbars .rmeta{position:absolute;left:0;right:0;border-top:1.5px dashed var(--muted)} .rbars .rbase{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.rbars .rmetal{position:absolute;right:0;font-size:11px;color:var(--muted);background:var(--surface);padding-left:4px}
+.rcol{display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;color:var(--muted);height:100%}
+.rcol .up{height:var(--ph);width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.rcol .dn{height:var(--nh);width:100%;display:flex;justify-content:center;align-items:flex-start}
+.rcol .rp{width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--accent);flex:none}
+.rcol .rn{width:100%;max-width:22px;border-radius:0 0 4px 4px;background:var(--neg);flex:none}
+.rcol .rv{font-size:11px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;visibility:hidden;white-space:nowrap}
+.rcol small{height:22px;display:flex;align-items:flex-end;font-size:11px}
+.rcol.on .rv{visibility:visible} .rcol.on small{color:var(--accent);font-weight:700}
+.rlist{gap:0} .rlist>.opt{padding-bottom:8px}
+.rrow{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--line);padding:8px 0}
+.rrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .rrow .tx>span:first-child{font-weight:500}
+.rrow .small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.seq{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:var(--warn)}
+.rb{flex:none;height:44px;min-width:80px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--pos);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.rb.neg{color:var(--muted)} .rb.on{background:var(--pos);border-color:var(--pos);color:var(--surface)} .rb.neg.on{background:var(--neg);border-color:var(--neg);color:var(--surface)}
+.rb:disabled{opacity:1;cursor:default} .rb svg{width:16px;height:16px}
+.resc{flex:none;display:flex;gap:6px} .resc .rb{min-width:0;flex-direction:column;gap:0;line-height:1.1;font-size:13px} .resc .rb small{font-size:11.5px}
+.recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .recs>div{border-radius:10px;background:var(--bg);padding:10px;display:flex;flex-direction:column;gap:2px}
+.recs span{font-size:11.5px;color:var(--muted)} .recs b{font-family:var(--display);font-weight:600;font-size:22px} .recs b.pos{color:var(--pos)}
+.step{display:flex;align-items:center;gap:12px} .step button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:22px;line-height:1}
+.step b{flex:1;text-align:center;font-family:var(--display);font-weight:600;font-size:30px;font-variant-numeric:tabular-nums} .step b span{font-size:15px;font-weight:500;color:var(--muted)}
+.step.sm{gap:8px} .step.sm b{flex:none;min-width:44px;font-size:17px} .ps{color:var(--pos)} .ng{color:var(--neg)}
+.ropt{display:flex;align-items:center;gap:8px} .ropt input{flex:1;min-width:0;min-height:44px}
+.ropt .sinal{width:36px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:18px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;color:var(--ink);text-align:left}
+.chk>span{width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;color:var(--accent-ink)}
+.chk.on>span{background:var(--accent);border-color:var(--accent)}
+.lst .dot{flex:none;width:10px;height:10px;border-radius:5px} .lst small{font-size:12.5px}
+.rotrow .mini{flex:none;width:64px;height:6px;border-radius:3px;background:var(--line);overflow:hidden} .rotrow .mini i{display:block;height:6px;background:var(--accent)}
+.rotrow>b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap} .rotrow>b span{font-weight:500;color:var(--muted)} .rotrow .lead{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* Peso (aba Treino): número atual, período, gráfico de linha com cruz e dica, e lista das pesagens */
 .pesoh{display:flex;align-items:baseline;gap:6px} .pesoh b{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;font-variant-numeric:tabular-nums} .pesoh span{color:var(--muted)}
 .pesosub{font-size:12.5px;color:var(--muted);margin-top:-6px} .pesosub b{color:var(--ink);font-weight:600}
@@ -246,6 +283,9 @@ const I={
   treinoP:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
   engr:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
   notas:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>',
+  rotinas:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>',
+  medalha:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>',
+  chama:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5.5 1-8.5z"/></svg>',
   baixo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   maisB:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   ajustes:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>'
@@ -271,7 +311,7 @@ const dm=s=>{const d=parse(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)};
 const curtoDia=s=>CURTO[parse(s).getDay()].toLowerCase();
 
 /* ---------- Estado ---------- */
-const S={login:false,user:"",db:null,sem:{},treino:{treinos:[],meta:3},peso:[],pesoFaixa:"90",pesoTodos:false,got:false,slow:false,err:"",pend:false,
+const S={login:false,user:"",db:null,sem:{},treino:{treinos:[],meta:3},peso:[],pesoFaixa:"90",pesoTodos:false,rot:{cfg:null,marcas:{}},rotDia:"",fraseNova:"",got:false,slow:false,err:"",pend:false,
   ref:hoje(),mon:segunda(hoje()),modo:"semana",view:"semana",menu:false,sheet:null,pushed:false,scrolled:false,
   loginErr:"",loginMsg:"",lgE:"",tema:LS.get("fineweek-tema","auto")};
 let slowT=null;
@@ -352,7 +392,7 @@ function vSemana(h,all){
   const atrasadas=all.filter(i=>i.tipo==="t"&&!i.feito&&i.dia<h).length;
   const pct=tot?Math.round(feitas/tot*100):0;
   const sel=segunda(h)===S.mon?h:"";
-  let html=faixa(S.mon,sel,h,all)+`<button class="nrow" data-a="vNotas"><span class="anel" style="background:conic-gradient(var(--accent) 0 ${pct}%,var(--line) ${pct}% 100%)"><span>${pct}%</span></span>
+  let html=faixa(S.mon,sel,h,all)+`<button class="nrow" data-a="notas" aria-label="Notas da semana: ler e editar"><span class="anel" style="background:conic-gradient(var(--accent) 0 ${pct}%,var(--line) ${pct}% 100%)"><span>${pct}%</span></span>
   <span class="tx"><b>Notas da semana${s.notas.length?" · "+s.notas.length:""}</b><span>${s.notas.length?esc(s.notas[0]):"Metas e lembretes da semana"}</span>
   <span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa nesta semana"}${atrasadas?" · "+atrasadas+(atrasadas>1?" atrasadas":" atrasada"):""}</span></span>${I.dir}</button>`;
   for(const d of dias)html+=vDia(d,h,all);
@@ -393,6 +433,7 @@ function vDia(d,h,all){
   const pend=movidas.filter(i=>!i.feito).length;if(pend)resumo+=" · "+pend+(pend>1?" adiadas":" adiada");if(trd.length)resumo+=" · treino "+trd.map(x=>x.letra).join(", ");
   let r=`<section class="day${eHoje?" today":""}" id="d-${d}"><div class="dh"><div class="badge"><small>${CURTO[dt.getDay()]}</small><b>${dt.getDate()}</b></div>
   <div class="nm"><b>${DIAS[dt.getDay()]}</b><span>${resumo}</span></div>${eHoje?`<span class="hoje">HOJE</span>`:""}</div>`;
+  if(eHoje)r+=linhaRotinasHoje(d);
   for(const w of trd)r+=`<button class="row treino" data-a="editar" data-id="${esc(w.id)}"><span class="lead">${I.treinoP}</span><span class="tx"><span><b>Treino ${esc(w.letra)}</b>${w.nome?" · "+esc(w.nome):""}</span></span></button>`;
   for(const c of comp)r+=`<button class="row" data-a="editar" data-id="${esc(c.id)}"><span class="lead"><span class="tm${c.hora?"":" no"}">${c.hora?esc(c.hora):"--:--"}</span></span><span class="tx"><span>${esc(c.txt)}</span></span></button>`;
   for(const t of tarefas){const late=migrada(t,h);
@@ -418,7 +459,7 @@ function vAjustes(){
   <button class="btn" data-a="logout">Sair</button></section>
   <section class="card"><h2>Fine Finance</h2><div class="small muted">Seu controle financeiro, com a mesma conta.</div>
   <a class="btn" href="https://fine-pessoal.pages.dev" style="text-decoration:none">Abrir o Fine Finance</a></section>
-  <p class="foot">Fine Week · versão week-v1.5<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
+  <p class="foot">Fine Week · versão week-v1.6<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
 }
 function vLogin(){
   return `<div class="wrap">${logo()}<section class="card" style="margin-top:8px"><h2>Bem-vindo</h2>
@@ -432,34 +473,17 @@ function vLogin(){
   ${S.loginMsg?`<div class="banner ok">${esc(S.loginMsg)}</div>`:""}${S.loginErr?`<div class="banner err">${esc(S.loginErr)}</div>`:""}</section></div>`;
 }
 function nav(){
-  const t=[["semana","vSemana",I.semana,"Agenda"],["treino","vTreino",I.treino,"Treino"],["notas","vNotas",I.notas,"Notas"]];
-  return `<div class="barra"><div class="in"><nav aria-label="Navegação principal">${t.map(([v,a,ic,l])=>`<button class="${S.view===v?"on":""}" data-a="${a}"${S.view===v?' aria-current="page"':""}>${ic}<span>${l}</span></button>`).join("")}</nav>
+  const t=[["semana","vSemana",I.semana,"Agenda"],["treino","vTreino",I.treino,"Treino"],["rotinas","vRotinas",I.rotinas,"Rotinas"]];
+  const at=S.view==="rotcfg"?"rotinas":S.view;
+  return `<div class="barra"><div class="in"><nav aria-label="Navegação principal">${t.map(([v,a,ic,l])=>`<button class="${at===v?"on":""}" data-a="${a}"${at===v?' aria-current="page"':""}>${ic}<span>${l}</span></button>`).join("")}</nav>
   <button class="fab" data-a="lancar" aria-label="Lançar item">${I.maisB}</button></div></div>`;
-}
-/* Aba Notas: as notas de cada semana (a atual primeiro, depois as outras que têm notas), com o progresso das tarefas. */
-function vNotas(){
-  const h=hoje(),atual=semKey(h),all=todos();
-  const ks=Object.keys(S.sem).filter(k=>k!==atual&&semana(k).notas.length).sort().reverse();
-  let html=topo("Notas")+status()+`<button class="campo" data-a="busca">${I.busca}<span>Buscar em todas as semanas</span></button>`;
-  for(const k of [atual].concat(ks)){
-    const mon=k===atual?segunda(h):monDaChave(k);if(!mon)continue;
-    const fim=addD(mon,6),n=diffD(segunda(h),mon)/7,s=semana(k);
-    const rot=n===0?"Esta semana":n===-1?"Semana passada":n===1?"Próxima semana":"Semana "+semNum(mon);
-    let tot=0,feitas=0;for(const i of all)if(i.tipo==="t"&&i.dia>=mon&&i.dia<=fim){tot++;if(i.feito)feitas++}
-    const pct=tot?Math.round(feitas/tot*100):0;
-    html+=`<section class="card notas sem${k===atual?" atual":""}"><div class="hd"><div><h2>${rot}</h2><b>${intervalo(mon)}</b></div>
-    <button class="pen" data-a="notasSem" data-v="${k}" aria-label="Editar notas: ${intervalo(mon)}">${I.lapis}</button></div>
-    ${s.notas.length?`<ul>${s.notas.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="empty">Metas e lembretes da semana. Toque no lápis para escrever.</p>`}
-    <div><div class="bar"><div style="width:${pct}%"></div></div><div class="ft"><span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa"}</span><button data-a="irSemana" data-v="${mon}">Ver semana</button></div></div></section>`;
-  }
-  return `<div class="wrap">${html}</div>`;
 }
 function render(){
   const m=document.getElementById("main");
   if(S.login){m.innerHTML=vLogin();return}
   if(!S.db&&!S.err){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Abrindo sua semana…</div></div>`;return}
   if(S.db&&!S.got&&!S.slow){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Carregando sua semana…</div></div>`+nav();return}
-  GP=null;m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():S.view==="notas"?vNotas():vAgenda())+nav();
+  GP=null;RC=null;m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():S.view==="rotinas"?vRotinas():S.view==="rotcfg"?vRotCfg():vAgenda())+nav();
   if(GP)marcarPeso(GP.pts.length-1);
   if(!S.scrolled&&S.view==="semana"&&S.modo==="semana"&&S.got){S.scrolled=true;const h=hoje();
     if(segunda(h)===S.mon&&h!==S.mon){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start"})}}
@@ -475,7 +499,7 @@ function renderSheet(){
   if(!sh){el.innerHTML="";document.body.style.overflow="";return}
   document.body.style.overflow="hidden";
   let c="";
-  if(sh.tipo==="item")c=fItem(sh);else if(sh.tipo==="notas")c=fNotas(sh);else if(sh.tipo==="busca")c=fBusca(sh);else if(sh.tipo==="sessao")c=fSessao(sh);else if(sh.tipo==="treinos")c=fTreinos(sh);else if(sh.tipo==="peso")c=fPeso(sh);
+  if(sh.tipo==="item")c=fItem(sh);else if(sh.tipo==="notas")c=fNotas(sh);else if(sh.tipo==="busca")c=fBusca(sh);else if(sh.tipo==="sessao")c=fSessao(sh);else if(sh.tipo==="treinos")c=fTreinos(sh);else if(sh.tipo==="peso")c=fPeso(sh);else if(sh.tipo==="rotina")c=fRotina(sh);
   el.innerHTML=`<div class="scrim" data-a="fechar"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.titulo)}">
   <div class="hd"><h1>${esc(sh.titulo)}</h1><button class="x" data-a="fechar" aria-label="Fechar">${I.fechar}</button></div>${c}</section>`;
 }
@@ -550,18 +574,20 @@ function toast(msg){let t=document.getElementById("toast");if(!t){t=document.cre
   document.body.appendChild(t)}
   t.textContent=msg;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display="none"},2600)}
 function aplicarTema(){const r=document.documentElement;if(S.tema==="escuro")r.dataset.theme="dark";else if(S.tema==="claro")r.dataset.theme="light";else delete r.dataset.theme}
-document.addEventListener("input",ev=>{const t=ev.target;if(!S.sheet&&t.id==="lg-e"){S.lgE=t.value;return}if(!S.sheet)return;
+document.addEventListener("input",ev=>{const t=ev.target;if(!S.sheet&&t.id==="lg-e"){S.lgE=t.value;return}if(t.id==="f-frase"){S.fraseNova=t.value;return}if(!S.sheet)return;
   if(t.dataset&&t.dataset.t!==undefined&&S.sheet.lista){S.sheet.lista[Number(t.dataset.t)][t.dataset.c]=t.value;return}
   if(t.id==="f-peso"){S.sheet.kg=t.value;return}
+  if(t.id==="f-rnome"){S.sheet.nome=t.value;return}if(t.id==="f-op0"||t.id==="f-op1"){S.sheet.op[Number(t.id.slice(-1))].nome=t.value;return}
   if(t.id==="f-txt")S.sheet.txt=t.value;else if(t.id==="f-hora")S.sheet.hora=t.value;else if(t.id==="f-notas")S.sheet.txt=t.value;
   else if(t.id==="f-busca"){S.sheet.q=t.value;const tmp=document.createElement("div");tmp.innerHTML=fBusca(S.sheet);document.getElementById("f-res").innerHTML=tmp.querySelector("#f-res").innerHTML}});
 document.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;const id=ev.target&&ev.target.id;
-  if(id==="f-txt"){ev.preventDefault();salvarItem()}else if(id==="f-peso"){ev.preventDefault();gravarPeso()}else if(id==="lg-p"){ev.preventDefault();const b=document.querySelector('[data-a="lgEntrar"]');if(b)b.click()}});
+  if(id==="f-txt"){ev.preventDefault();salvarItem()}else if(id==="f-peso"){ev.preventDefault();gravarPeso()}else if(id==="f-frase"){ev.preventDefault();cliqueRotinas("rFraseAdd")}else if(id==="lg-p"){ev.preventDefault();const b=document.querySelector('[data-a="lgEntrar"]');if(b)b.click()}});
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-a]");
   if(!b){if(S.menu){S.menu=false;render()}return}
   const a=b.dataset.a,v=b.dataset.v;
   if(S.menu&&a!=="menu"&&a!=="modo"){S.menu=false;render()}
+  if(cliqueRotinas(a,v,b))return;
   if(cliqueTreino(a,v,b))return;
   if(a==="fechar")fechar();
   else if(a==="ant"){andar(-1);render();scrollTo(0,0)}
@@ -570,9 +596,6 @@ document.addEventListener("click",ev=>{
   else if(a==="menu"){S.menu=!S.menu;render()}
   else if(a==="modo"){S.modo=v;S.menu=false;render();scrollTo(0,0)}
   else if(a==="faixa"){if(S.modo==="dia"){irRef(v);render()}else{const el=document.getElementById("d-"+v);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}}
-  else if(a==="vNotas"){S.view="notas";render();scrollTo(0,0)}
-  else if(a==="notasSem"){abrir({tipo:"notas",titulo:"Notas da semana",k:v,txt:semana(v).notas.join("\n")})}
-  else if(a==="irSemana"){irRef(v);S.modo="semana";S.view="semana";render();scrollTo(0,0)}
   else if(a==="abrirDia"){irRef(v);S.modo="dia";render();scrollTo(0,0)}
   else if(a==="lancar")novoItem(b.dataset.dia);
   else if(a==="editar")editarItem(b.dataset.id);
@@ -777,18 +800,231 @@ function cliqueTreino(a,v,b){
   else return false;
   return true;
 }
-function appLogin(){S.login=true;S.db=null;S.sem={};S.peso=[];S.treino={treinos:[],meta:3};S.got=false;clearTimeout(slowT);S.slow=false;fechar(true);render()}
+/* ---------- Rotinas (pontos de hábitos) ----------
+   users/{uid}/rotinas/cfg = {v:1, meta, frases:[texto], rotinas:[{id,nome,tipo:"pos"|"neg"|"esc",pts,opcoes:[{id,nome,pts}],freq:"dia"|"sem"|"dias",vezes,dias:[0..6, 0=segunda],treino}]}
+   users/{uid}/rotinas/{AAAA-Www} = {v:1, marcas:{"AAAA-MM-DD":{idDaRotina:true | idDaOpcao}}}
+   Pontos: positiva feita soma; negativa marcada desconta; escolha vale a opção tocada.
+   "X vezes por semana" dá bônus de +10 no dia em que a meta da semana é batida.
+   Rotina ligada ao Treino conta como feita no dia que tem treino registrado. */
+const BONUS=10,ROT_DIAS_ATRAS=7;
+const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const ROT_PADRAO=()=>({v:1,meta:30,frases:[],rotinas:[
+  {id:"ex",nome:"Exercício",tipo:"pos",pts:10,freq:"sem",vezes:5,dias:[],treino:true},
+  {id:"banho",nome:"Banho",tipo:"esc",pts:0,opcoes:[{id:"frio",nome:"Frio",pts:5},{id:"quente",nome:"Quente",pts:-5}],freq:"dia",vezes:0,dias:[]},
+  {id:"agua",nome:"Água 2 L",tipo:"pos",pts:5,freq:"dia",vezes:0,dias:[]},
+  {id:"leitura",nome:"Leitura 20 min",tipo:"pos",pts:5,freq:"dia",vezes:0,dias:[]},
+  {id:"sono",nome:"Dormir antes das 23h",tipo:"pos",pts:5,freq:"dia",vezes:0,dias:[]},
+  {id:"doce",nome:"Doce ou refrigerante",tipo:"neg",pts:-5,freq:"dia",vezes:0,dias:[]}]});
+const FR={
+  recorde:["Novo recorde! Seu melhor dia até agora.","Recorde batido. Hoje você se superou."],
+  meta:["Meta do dia batida! Isso é constância de verdade.","Meta cumprida. Pequenas vitórias, todo dia, viram grandes resultados.","Dia completo. Amanhã, de novo."],
+  metade:["Mais da metade da meta. Mais uma rotina e o dia fica forte.","Bom ritmo! Falta pouco para a meta.","Você está no caminho. Termine o dia bem."],
+  comeco:["Bom começo. Cada ponto de hoje é um voto na pessoa que você quer ser.","O primeiro passo já foi. Continue.","Um ponto de cada vez."],
+  zero:["Comece pela rotina mais fácil. O primeiro ponto puxa os outros.","Dia em branco é dia de possibilidade. Marque a primeira rotina.","Que tal começar agora?"],
+  neg:["Um deslize não define a semana. A próxima rotina já conta.","Recomeçar também é rotina. Vamos para a próxima.","Amanhã é outra chance. E hoje ainda dá tempo."]};
+const pts=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
+function rotCfg(){return S.rot.cfg||{v:1,meta:30,frases:[],rotinas:[]}}
+function salvarRotCfg(){if(!S.db)return;S.db.doc("rotinas/cfg").set(Object.assign({v:1},S.rot.cfg)).catch(()=>toast("Não foi possível salvar as rotinas. Tente de novo."))}
+function salvarMarcas(k){if(!S.db)return;S.db.doc("rotinas/"+k).set({v:1,marcas:S.rot.marcas[k]||{},atualizado:Date.now()}).catch(()=>toast("Não foi possível salvar a marcação. Tente de novo."))}
+let RC=null; // cálculos de uma renderização (dias de treino e pontos por dia)
+function rc(){if(!RC){RC={tr:new Set(todos().filter(i=>i.tipo==="w").map(i=>i.dia)),pd:{}}}return RC}
+function marcasDia(d){return (S.rot.marcas[semKey(d)]||{})[d]||{}}
+const dSem=d=>(parse(d).getDay()+6)%7;
+function previstaEm(r,d){return r.freq!=="dias"||(r.dias||[]).includes(dSem(d))}
+function feita(r,d){const m=marcasDia(d)[r.id];
+  if(r.tipo==="esc"){const o=(r.opcoes||[]).find(x=>x.id===m);return !!o&&o.pts>0}
+  if(r.tipo==="pos")return m===true||(!!r.treino&&rc().tr.has(d));
+  return m===true}
+function autoTreino(r,d){return r.tipo==="pos"&&!!r.treino&&rc().tr.has(d)}
+function pontosRot(r,d){if(!previstaEm(r,d))return 0;const m=marcasDia(d)[r.id];
+  if(r.tipo==="esc"){const o=(r.opcoes||[]).find(x=>x.id===m);return o?o.pts:0}
+  if(r.tipo==="pos")return feita(r,d)?r.pts:0;
+  return m===true?r.pts:0}
+function vezesNaSemana(r,d,ate){const mon=segunda(d);let n=0;for(let i=0;i<7;i++){const x=addD(mon,i);if(ate&&x>ate)break;if(previstaEm(r,x)&&feita(r,x))n++}return n}
+function pontosDia(d){const c=rc();if(c.pd[d]!=null)return c.pd[d];let t=0;
+  for(const r of rotCfg().rotinas){t+=pontosRot(r,d);if(r.freq==="sem"&&r.vezes>0&&feita(r,d)&&vezesNaSemana(r,d,d)===r.vezes)t+=BONUS}
+  return c.pd[d]=t}
+function inicioHistorico(h){let ini=h;for(const k in S.rot.marcas)for(const d in S.rot.marcas[k])if(d<ini)ini=d;
+  if(rotCfg().rotinas.some(r=>r.treino))for(const d of rc().tr)if(d<ini)ini=d;
+  const lim=addD(h,-400);return ini<lim?lim:ini}
+/* Sequência atual: dias seguidos (diária e escolha), vezes seguidas nos dias previstos, ou semanas seguidas batendo a meta. */
+function sequencia(r,d){
+  if(r.tipo==="neg")return 0;
+  if(r.freq==="sem"){let n=0,mon=segunda(d);if(vezesNaSemana(r,mon)<r.vezes)mon=addD(mon,-7);
+    while(n<520&&r.vezes>0&&vezesNaSemana(r,mon)>=r.vezes){n++;mon=addD(mon,-7)}return n}
+  let x=d,n=0;if(!feita(r,x))x=addD(x,-1);
+  for(let i=0;i<800;i++){if(previstaEm(r,x)){if(feita(r,x))n++;else break}x=addD(x,-1)}
+  return n}
+function maiorSequencia(h){let best={n:0,nome:""};const ini=inicioHistorico(h);
+  for(const r of rotCfg().rotinas){if(r.tipo==="neg"||r.freq==="sem")continue;let n=0;
+    for(let x=ini;x<=h;x=addD(x,1)){if(!previstaEm(r,x))continue;if(feita(r,x)){n++;if(n>best.n)best={n,nome:r.nome}}else n=0}}
+  return best}
+function niveis(meta){return [["Bronze",Math.round(meta*7*0.5)],["Prata",Math.round(meta*7*0.75)],["Ouro",meta*7]]}
+function nivelDe(total,meta){const N=niveis(meta);return N.filter(n=>total>=n[1]).pop()||null}
+function escolhaFrase(lista,chave){let s=0;for(const ch of chave)s=(s*31+ch.charCodeAt(0))>>>0;return lista[s%lista.length]}
+function fraseDia(d,h,v,meta,prev){
+  if(d<h)return v>=meta?"Meta batida neste dia.":"Dia encerrado com "+pts(v)+" pontos.";
+  let sit=v<0?"neg":v===0?"zero":prev>0&&v>prev?"recorde":v>=meta?"meta":v>=meta/2?"metade":"comeco";
+  const minhas=sit==="recorde"?[]:rotCfg().frases;
+  return escolhaFrase(FR[sit].concat(minhas),d+sit)}
+function freqTxt(r,d,cfg){
+  if(r.tipo==="neg")return "Só desconta se acontecer";
+  if(r.freq==="sem")return r.vezes+(r.vezes>1?" vezes":" vez")+" por semana"+(cfg?" · bônus +"+BONUS+" ao bater":" · "+vezesNaSemana(r,d)+" de "+r.vezes+" nesta semana");
+  if(r.freq==="dias"){const ds=(r.dias||[]).slice().sort().map(i=>DSEM[i]);const t=ds.length>1?ds.slice(0,-1).join(", ")+" e "+ds[ds.length-1]:ds[0]||"Nenhum dia";
+    if(cfg)return t;const prev=[0,1,2,3,4,5,6].filter(i=>previstaEm(r,addD(segunda(d),i))).length;return t+" · "+vezesNaSemana(r,d)+" de "+prev+" nesta semana"}
+  return "Todo dia"}
+function vRotinas(){
+  const h=hoje(),cfg=rotCfg(),meta=cfg.meta||30;
+  let d=S.rotDia||h;if(d>h||d<addD(h,-ROT_DIAS_ATRAS))d=S.rotDia=h;
+  let html=topo("Rotinas")+status();
+  if(!cfg.rotinas.length){return `<div class="wrap">${html}<section class="card"><h2>Rotinas</h2><div class="small muted">Crie rotinas que valem pontos: positivas somam, negativas descontam, e escolhas (como banho frio ou quente) valem a opção que você fez.</div>
+    <button class="btn pri" data-a="rNova">${I.mais}Criar a primeira rotina</button></section></div>`}
+  const dt=parse(d),n=diffD(d,h);
+  html+=`<div class="tit"><button class="arr" data-a="rDia" data-v="-1" aria-label="Dia anterior"${d<=addD(h,-ROT_DIAS_ATRAS)?" disabled":""}>${I.esq}</button>
+  <div class="mid"><b>${DIAS[dt.getDay()]}, ${dt.getDate()} de ${MESES[dt.getMonth()].slice(0,3)}.</b><span>${n===0?"Hoje · dá para marcar até 7 dias atrás":n===1?"Ontem":"Há "+n+" dias"}</span></div>
+  <button class="arr" data-a="rDia" data-v="1" aria-label="Próximo dia"${d>=h?" disabled":""}>${I.dir}</button></div>`;
+  // placar
+  const v=pontosDia(d),ini=inicioHistorico(h);let prev=0,bestD={v:0,d:""};
+  for(let x=ini;x<=h;x=addD(x,1)){const p=pontosDia(x);if(x<h&&p>prev)prev=p;if(p>bestD.v)bestD={v:p,d:x}}
+  const mon=segunda(d),semVals=[0,1,2,3,4,5,6].map(i=>{const x=addD(mon,i);return x>h?null:pontosDia(x)});
+  const totalSem=semVals.reduce((a,x)=>a+(x||0),0),diasSem=semVals.filter(x=>x!=null).length;
+  const nv=nivelDe(totalSem,meta),prox=niveis(meta).find(x=>totalSem<x[1]);
+  const pm=Math.max(0,Math.min(100,Math.round(v/meta*100)));
+  html+=`<section class="card placar"><div class="opt" style="min-height:0"><h2>Placar do dia</h2><span class="nv ${nv?nv[0].toLowerCase():""}">${I.medalha}${nv?nv[0]+" na semana":"Sem nível ainda"}</span></div>
+  <div class="pl"><b class="${v<0?"ng":""}">${v===0?"0":pts(v)}</b><span>de ${meta} pontos</span></div>
+  <div class="bar" role="progressbar" aria-label="Meta do dia" aria-valuemin="0" aria-valuemax="${meta}" aria-valuenow="${Math.max(0,v)}"><div style="width:${pm}%"></div></div>
+  <p class="frase">“${esc(fraseDia(d,h,v,meta,prev))}”</p>
+  <span class="small muted">${prox?(nv?"Faltam "+(prox[1]-totalSem)+" pontos para "+prox[0]+".":"Faltam "+(prox[1]-totalSem)+" pontos na semana para Bronze."):"Nível máximo da semana. Que semana!"}</span></section>`;
+  // semana em barras
+  const top=Math.max(meta*1.4,...semVals.map(x=>x||0)),temNeg=semVals.some(x=>x!=null&&x<0),PH=96,NH=temNeg?20:0;
+  const yMeta=PH-Math.round(meta/top*PH);
+  html+=`<section class="card"><div class="opt" style="min-height:0;align-items:baseline"><h2>${segunda(h)===mon?"Esta semana":intervalo(mon)}</h2><span class="small muted"><b style="color:var(--ink)">${totalSem} pts</b> · média ${diasSem?Math.round(totalSem/diasSem):0} por dia</span></div>
+  <div class="rbars" style="--ph:${PH}px;--nh:${NH}px"><i class="rmeta" style="top:${yMeta}px"></i><span class="rmetal" style="top:${yMeta-16}px">meta ${meta}</span><i class="rbase" style="top:${PH}px"></i>
+  ${semVals.map((x,i)=>{const dd=addD(mon,i),sel=dd===d,ok=dd<=h&&dd>=addD(h,-ROT_DIAS_ATRAS),dw=parse(dd);
+    const hp=x==null||x<=0?0:Math.max(3,Math.round(x/top*PH)),hn=x!=null&&x<0?Math.max(3,Math.min(NH,Math.round(-x/top*PH))):0;
+    const lab=`${DIAS[dw.getDay()]}, ${dw.getDate()}: ${x==null?"ainda não chegou":pts(x)+" pontos"}`;
+    return `<${ok?"button":"div"} class="rcol${sel?" on":""}"${ok?` data-a="rIr" data-v="${dd}" aria-pressed="${sel}"`:""} aria-label="${lab}" title="${lab}"><span class="up"><span class="rv">${x==null?"":x===0?"0":pts(x)}</span><span class="rp" style="height:${hp}px"></span></span><span class="dn"><span class="rn" style="height:${hn}px"></span></span><small>${DSEM[i][0]}</small></${ok?"button":"div"}>`}).join("")}</div></section>`;
+  // lista do dia
+  const hojeR=cfg.rotinas.filter(r=>previstaEm(r,d)),fora=cfg.rotinas.filter(r=>!previstaEm(r,d));
+  const positivas=hojeR.filter(r=>r.tipo!=="neg"),feitasN=positivas.filter(r=>feita(r,d)).length;
+  html+=`<section class="card rlist"><div class="opt" style="min-height:0"><h2>${d===h?"Rotinas de hoje":"Rotinas do dia"}</h2><span class="small muted">${feitasN} de ${positivas.length} feitas</span></div>`;
+  for(const r of hojeR){const m=marcasDia(d)[r.id],seq=sequencia(r,d),auto=autoTreino(r,d);
+    let ctl="";
+    if(r.tipo==="esc")ctl=`<div class="resc" role="group" aria-label="${esc(r.nome)}">${(r.opcoes||[]).map(o=>`<button class="rb${m===o.id?" on":""}${o.pts<0?" neg":""}" data-a="rEsc" data-v="${esc(r.id)}" data-o="${esc(o.id)}" aria-pressed="${m===o.id}"><span>${esc(o.nome)}</span><small>${pts(o.pts)}</small></button>`).join("")}</div>`;
+    else{const on=r.tipo==="pos"?feita(r,d):m===true;
+      ctl=`<button class="rb one${on?" on":""}${r.tipo==="neg"?" neg":""}" data-a="rMarca" data-v="${esc(r.id)}" aria-pressed="${on}"${auto?" disabled":""} aria-label="${r.tipo==="neg"?(on?"Desfazer":"Aconteceu"):(on?"Desmarcar":"Fiz")}: ${esc(r.nome)} (${pts(r.pts)})">${on?I.ok:""}${pts(r.pts)}</button>`}
+    const seqTxt=seq>=2?(r.freq==="sem"?seq+" semanas":r.tipo==="esc"?seq+" dias de "+esc(((r.opcoes||[]).find(o=>o.pts>0)||{nome:""}).nome.toLowerCase()):seq+(r.freq==="dias"?" vezes":" dias")):"";
+    html+=`<div class="rrow"><div class="tx"><span>${esc(r.nome)}</span><span class="small muted">${auto?"Marcado pelo Treino":esc(freqTxt(r,d))}${seqTxt?`<span class="seq">${I.chama}${seqTxt}</span>`:""}</span></div>${ctl}</div>`}
+  if(fora.length)html+=`<div class="small muted" style="padding:10px 0 4px;border-top:1px solid var(--line)">Não é dia de: ${fora.map(r=>esc(r.nome)+" ("+esc(freqTxt(r,d,true).toLowerCase())+")").join(", ")}</div>`;
+  html+=`</section>`;
+  // recordes
+  const sems={};for(let x=ini;x<=h;x=addD(x,1)){const k=semKey(x);sems[k]=(sems[k]||0)+pontosDia(x)}
+  let bestW={v:0,k:""};for(const k in sems)if(sems[k]>bestW.v)bestW={v:sems[k],k};
+  const ms=maiorSequencia(h),nvW=bestW.v?nivelDe(bestW.v,meta):null;
+  html+=`<section class="card"><h2>Recordes</h2><div class="recs">
+  <div><span>Melhor dia</span><b class="pos">${bestD.v?pts(bestD.v):"—"}</b><span>${bestD.d?dm(bestD.d):"ainda não tem"}</span></div>
+  <div><span>Melhor semana</span><b>${bestW.v||"—"}</b><span>${bestW.v?(nvW?nvW[0]+" · ":"")+dm(monDaChave(bestW.k)||segunda(h)):"ainda não tem"}</span></div>
+  <div><span>Sequência</span><b>${ms.n?ms.n+(ms.n>1?" dias":" dia"):"—"}</b><span>${ms.n?esc(ms.nome):"ainda não tem"}</span></div></div></section>
+  <button class="btn" data-a="vRotCfg">Editar rotinas, meta e frases</button>`;
+  return `<div class="wrap">${html}</div>`;
+}
+function vRotCfg(){
+  const cfg=rotCfg(),meta=cfg.meta||30,N=niveis(meta);
+  let html=topo("Rotinas")+status()+`<div class="tit"><button class="arr" data-a="vRotinas" aria-label="Voltar para Rotinas">${I.esq}</button><div class="mid"><b>Minhas rotinas</b></div></div>
+  <section class="card"><h2>Meta do dia</h2><div class="step"><button data-a="rMeta" data-v="-5" aria-label="Diminuir a meta">−</button><b>${meta} <span>pontos</span></b><button data-a="rMeta" data-v="5" aria-label="Aumentar a meta">+</button></div>
+  <span class="small muted">Níveis da semana: ${N.map(x=>x[0]+" "+x[1]).join(" · ")} pontos</span></section>
+  <section class="card"><h2>Rotinas</h2><div class="lst">${cfg.rotinas.map(r=>`<button data-a="rEdit" data-v="${esc(r.id)}"><span class="dot" style="background:${r.tipo==="neg"?"var(--neg)":r.tipo==="esc"?"var(--accent)":"var(--pos)"}"></span><span class="tx"><span>${esc(r.nome)}</span><small class="muted">${r.tipo==="esc"?(r.opcoes||[]).map(o=>esc(o.nome)+" "+pts(o.pts)).join(" · ")+" · ":""}${esc(freqTxt(r,hoje(),true))}${r.treino?" · marca sozinho com o Treino":""}</small></span><b class="${r.tipo==="neg"?"ng":r.tipo==="pos"?"ps":""}">${r.tipo==="esc"?"±":pts(r.pts)}</b>${I.dir}</button>`).join("")}</div>
+  <button class="btn pri" data-a="rNova">${I.mais}Nova rotina</button></section>
+  <section class="card"><h2>Minhas frases</h2><span class="small muted">Aparecem no placar junto com as frases do app.</span>
+  ${cfg.frases.map((f,i)=>`<div class="rrow"><span class="tx" style="font-style:italic">“${esc(f)}”</span><button class="x" data-a="rFraseDel" data-v="${i}" aria-label="Apagar a frase">${I.fechar}</button></div>`).join("")}
+  <div style="display:flex;gap:8px"><label style="flex:1;display:flex"><span class="sr">Nova frase</span><input id="f-frase" type="text" maxlength="160" value="${esc(S.fraseNova||"")}" placeholder="Escreva uma frase sua…" enterkeyhint="done" style="width:100%"></label><button class="btn" data-a="rFraseAdd" style="color:var(--accent)">Adicionar</button></div></section>`;
+  return `<div class="wrap">${html}</div>`;
+}
+function fRotina(sh){
+  const tipo=sh.tipo2;
+  const stepper=(a,val,neg,lbl)=>`<div class="step sm"><button data-a="${a}" data-v="-1" aria-label="Menos pontos: ${lbl}">−</button><b class="${neg?"ng":"ps"}">${pts(neg?-val:val)}</b><button data-a="${a}" data-v="1" aria-label="Mais pontos: ${lbl}">+</button></div>`;
+  return `<label class="fld">Nome<input id="f-rnome" data-foco type="text" maxlength="60" value="${esc(sh.nome)}" placeholder="Ex.: Banho frio, Leitura, Inglês"></label>
+  <div class="fld"><span>Tipo</span><div class="seg" style="--n:3" role="group" aria-label="Tipo">${[["pos","Positiva"],["neg","Negativa"],["esc","Escolha"]].map(([v,l])=>`<button data-a="rTipo" data-v="${v}" class="${tipo===v?"on":""}" aria-pressed="${tipo===v}">${l}</button>`).join("")}</div>
+  <span>${{pos:"Você toca quando fizer; soma pontos.",neg:"Você toca se acontecer; desconta pontos.",esc:"Duas opções; você toca na que fez."}[tipo]}</span></div>
+  ${tipo==="esc"?sh.op.map((o,i)=>`<div class="ropt"><input id="f-op${i}" type="text" maxlength="30" value="${esc(o.nome)}" aria-label="Nome da opção ${i+1}" placeholder="${i?"Ex.: Quente":"Ex.: Frio"}">${stepper("rOpPts"+i,Math.abs(o.pts),o.pts<0,o.nome||"opção "+(i+1))}<button class="sinal" data-a="rOpSinal" data-v="${i}" aria-label="Trocar para ${o.pts<0?"positiva":"negativa"}">${o.pts<0?"−":"+"}</button></div>`).join("")
+    :`<div class="ropt"><span class="small muted" style="flex:1">Pontos</span>${stepper("rPts",sh.mag,tipo==="neg","rotina")}</div>`}
+  ${tipo==="pos"?`<button class="chk${sh.treino?" on":""}" data-a="rTreino" aria-pressed="${!!sh.treino}"><span>${sh.treino?I.ok:""}</span>Marcar sozinho quando registrar treino</button>`:""}
+  <div class="fld"><span>Frequência</span><div class="seg" style="--n:3" role="group" aria-label="Frequência">${[["dia","Todo dia"],["sem","X por semana"],["dias","Dias certos"]].map(([v,l])=>`<button data-a="rFreq" data-v="${v}" class="${sh.freq===v?"on":""}" aria-pressed="${sh.freq===v}">${l}</button>`).join("")}</div></div>
+  ${sh.freq==="sem"?`<div class="ropt"><span style="flex:1">Vezes por semana</span><div class="step sm"><button data-a="rVezes" data-v="-1" aria-label="Menos vezes">−</button><b>${sh.vezes}</b><button data-a="rVezes" data-v="1" aria-label="Mais vezes">+</button></div></div><span class="small muted">Bater a meta da semana dá um bônus de +${BONUS}.</span>`:""}
+  ${sh.freq==="dias"?`<div class="days" role="group" aria-label="Dias">${DSEM.map((l,i)=>`<button data-a="rDiaT" data-v="${i}" class="${sh.dias.includes(i)?"on":""}" aria-pressed="${sh.dias.includes(i)}" aria-label="${DIAS[(i+1)%7]}"><b>${l[0]}</b></button>`).join("")}</div>`:""}
+  ${sh.erro?`<div class="banner err">${esc(sh.erro)}</div>`:""}
+  <button class="btn pri" data-a="rSalvar">${I.ok2}Salvar rotina</button>
+  ${sh.id?`<button class="btn danger${sh.arm?" arm":""}" data-a="rApagar">${sh.arm?"Toque de novo para apagar":"Apagar rotina"}</button>`:""}`;
+}
+function abrirRotina(r){
+  r=r||{id:"",nome:"",tipo:"pos",pts:5,opcoes:[{id:"a",nome:"",pts:5},{id:"b",nome:"",pts:-5}],freq:"dia",vezes:3,dias:[0,2,4],treino:false};
+  const op=(r.opcoes&&r.opcoes.length===2?r.opcoes:[{id:"a",nome:"",pts:5},{id:"b",nome:"",pts:-5}]).map(o=>({id:o.id,nome:o.nome,pts:o.pts}));
+  abrir({tipo:"rotina",titulo:r.id?"Editar rotina":"Nova rotina",id:r.id,nome:r.nome,tipo2:r.tipo,mag:Math.max(1,Math.abs(r.pts||5)),op,freq:r.freq||"dia",vezes:r.vezes||3,dias:(r.dias||[]).slice(),treino:!!r.treino});
+}
+function cliqueRotinas(a,v,b){
+  const sh=S.sheet,cfg=rotCfg();const lim=n=>Math.max(1,Math.min(50,n));
+  if(a==="vRotinas"){S.view="rotinas";render();scrollTo(0,0)}
+  else if(a==="vRotCfg"){S.view="rotcfg";render();scrollTo(0,0)}
+  else if(a==="rDia"){const h=hoje();let d=addD(S.rotDia||h,Number(v));if(d>h)d=h;if(d<addD(h,-ROT_DIAS_ATRAS))d=addD(h,-ROT_DIAS_ATRAS);S.rotDia=d;render()}
+  else if(a==="rIr"){S.rotDia=v;render()}
+  else if(a==="rMarca"||a==="rEsc"){const h=hoje(),d=S.rotDia||h;if(d<addD(h,-ROT_DIAS_ATRAS)||d>h)return true;
+    const r=cfg.rotinas.find(x=>x.id===v);if(!r)return true;const k=semKey(d);
+    const w=S.rot.marcas[k]=S.rot.marcas[k]||{};const m=w[d]=w[d]||{};
+    if(a==="rEsc"){const o=b.dataset.o;if(m[r.id]===o)delete m[r.id];else m[r.id]=o}else{if(m[r.id])delete m[r.id];else m[r.id]=true}
+    if(!Object.keys(m).length)delete w[d];
+    const antes=S.rotUlt||0;RC=null;salvarMarcas(k);render();
+    const depois=pontosDia(d);if(d===h&&antes<(cfg.meta||30)&&depois>=(cfg.meta||30))toast("Meta do dia batida!");S.rotUlt=depois}
+  else if(a==="rMeta"){S.rot.cfg=Object.assign({},cfg,{meta:Math.max(5,Math.min(500,(cfg.meta||30)+Number(v)))});salvarRotCfg();render()}
+  else if(a==="rNova")abrirRotina(null);
+  else if(a==="rEdit"){const r=cfg.rotinas.find(x=>x.id===v);if(r)abrirRotina(r)}
+  else if(a==="rTipo"){sh.tipo2=v;sh.erro="";renderSheet()}
+  else if(a==="rPts"){sh.mag=lim(sh.mag+Number(v));renderSheet()}
+  else if(a==="rOpPts0"||a==="rOpPts1"){const o=sh.op[Number(a.slice(-1))];const s=o.pts<0?-1:1;o.pts=s*lim(Math.abs(o.pts)+Number(v));renderSheet()}
+  else if(a==="rOpSinal"){const o=sh.op[Number(v)];o.pts=-o.pts;renderSheet()}
+  else if(a==="rTreino"){sh.treino=!sh.treino;renderSheet()}
+  else if(a==="rFreq"){sh.freq=v;renderSheet()}
+  else if(a==="rVezes"){sh.vezes=Math.max(1,Math.min(7,sh.vezes+Number(v)));renderSheet()}
+  else if(a==="rDiaT"){const i=Number(v);sh.dias=sh.dias.includes(i)?sh.dias.filter(x=>x!==i):sh.dias.concat([i]).sort();renderSheet()}
+  else if(a==="rSalvar"){const nome=(sh.nome||"").trim();
+    if(!nome){sh.erro="Dê um nome para a rotina.";renderSheet();return true}
+    if(sh.tipo2==="esc"&&sh.op.some(o=>!(o.nome||"").trim())){sh.erro="Dê um nome para as duas opções.";renderSheet();return true}
+    if(sh.freq==="dias"&&!sh.dias.length){sh.erro="Escolha pelo menos um dia.";renderSheet();return true}
+    const r={id:sh.id||uid(),nome,tipo:sh.tipo2,pts:sh.tipo2==="pos"?sh.mag:sh.tipo2==="neg"?-sh.mag:0,
+      opcoes:sh.tipo2==="esc"?sh.op.map((o,i)=>({id:o.id||("o"+i),nome:o.nome.trim(),pts:o.pts})):[],
+      freq:sh.freq,vezes:sh.freq==="sem"?sh.vezes:0,dias:sh.freq==="dias"?sh.dias:[],treino:sh.tipo2==="pos"&&!!sh.treino};
+    const lst=cfg.rotinas.slice();const i=lst.findIndex(x=>x.id===r.id);if(i>=0)lst[i]=r;else lst.push(r);
+    S.rot.cfg=Object.assign({},cfg,{rotinas:lst});salvarRotCfg();fechar();RC=null;render();toast("Rotina salva.")}
+  else if(a==="rApagar"){if(!sh.arm){sh.arm=true;renderSheet();return true}
+    S.rot.cfg=Object.assign({},cfg,{rotinas:cfg.rotinas.filter(x=>x.id!==sh.id)});salvarRotCfg();fechar();RC=null;render();toast("Rotina apagada.")}
+  else if(a==="rFraseAdd"){const t=(S.fraseNova||"").trim();if(!t)return true;S.rot.cfg=Object.assign({},cfg,{frases:cfg.frases.concat([t])});S.fraseNova="";salvarRotCfg();render()}
+  else if(a==="rFraseDel"){S.rot.cfg=Object.assign({},cfg,{frases:cfg.frases.filter((_,i)=>i!==Number(v))});salvarRotCfg();render()}
+  else return false;
+  return true;
+}
+function linhaRotinasHoje(d){const cfg=rotCfg();if(!cfg.rotinas.length)return "";const v=pontosDia(d),meta=cfg.meta||30;
+  return `<button class="row rotrow" data-a="vRotinas"><span class="lead">${I.rotinas}</span><span class="tx"><span>Rotinas</span></span><span class="mini"><i style="width:${Math.max(0,Math.min(100,Math.round(v/meta*100)))}%"></i></span><b>${v===0?"0":pts(v)} <span>de ${meta}</span></b></button>`}
+function appLogin(){S.login=true;S.db=null;S.sem={};S.peso=[];S.rot={cfg:null,marcas:{}};S.rotSeed=false;S.treino={treinos:[],meta:3};S.got=false;clearTimeout(slowT);S.slow=false;fechar(true);render()}
 function loginError(msg){S.loginErr=msg;S.loginMsg="";render()}
 function loginInfo(msg){S.loginMsg=msg;S.loginErr="";render()}
 function loadError(){S.err="O app não conseguiu carregar. Verifique a internet e tente de novo.";render()}
 function appStart(db,user){
   if(S.db&&S.user===(user.email||""))return;
-  S.login=false;S.loginErr="";S.user=user.email||"";S.db=db;S.sem={};S.peso=[];S.treino={treinos:[],meta:3};S.got=false;S.err="";
+  S.login=false;S.loginErr="";S.user=user.email||"";S.db=db;S.sem={};S.peso=[];S.rot={cfg:null,marcas:{}};S.rotSeed=false;S.treino={treinos:[],meta:3};S.got=false;S.err="";
   render();
   slowT=setTimeout(()=>{if(!S.got){S.slow=true;render()}},navigator.onLine===false?1500:10000);
   db.doc("treino/peso").onSnapshot(sn=>{const x=sn.exists?(sn.data()||{}):{};
     S.peso=(Array.isArray(x.registros)?x.registros:[]).filter(r=>r&&r.id&&/^\d{4}-\d{2}-\d{2}$/.test(r.dia)&&Number(r.kg)>0).map(r=>({id:r.id,dia:r.dia,kg:Number(r.kg),criado:r.criado||0})).sort((a,b)=>a.dia.localeCompare(b.dia));
     render();if(S.sheet&&S.sheet.tipo==="peso")renderSheet()},()=>{});
+  db.collection("rotinas").onSnapshot(snap=>{let cfg=null;const marcas={};
+    for(const d of snap.docs){const x=d.data()||{};
+      if(d.id==="cfg"){cfg={meta:Number(x.meta)||30,frases:Array.isArray(x.frases)?x.frases.filter(f=>typeof f==="string"):[],
+        rotinas:Array.isArray(x.rotinas)?x.rotinas.filter(r=>r&&r.id&&typeof r.nome==="string"&&["pos","neg","esc"].includes(r.tipo)).map(r=>({id:r.id,nome:r.nome,tipo:r.tipo,pts:Number(r.pts)||0,
+          opcoes:Array.isArray(r.opcoes)?r.opcoes.filter(o=>o&&o.id).map(o=>({id:o.id,nome:String(o.nome||""),pts:Number(o.pts)||0})):[],
+          freq:["dia","sem","dias"].includes(r.freq)?r.freq:"dia",vezes:Number(r.vezes)||0,dias:Array.isArray(r.dias)?r.dias.map(Number).filter(n=>n>=0&&n<7):[],treino:!!r.treino})):[]}}
+      else if(x.marcas&&typeof x.marcas==="object")marcas[d.id]=x.marcas}
+    S.rot={cfg,marcas};
+    if(!cfg&&!snap.metadata.fromCache&&!S.rotSeed){S.rotSeed=true;S.rot.cfg=ROT_PADRAO();salvarRotCfg()}
+    RC=null;render();if(S.sheet&&S.sheet.tipo==="rotina")renderSheet()},()=>{});
   db.doc("treino/cfg").onSnapshot(sn=>{const x=sn.exists?(sn.data()||{}):{};
     S.treino={treinos:Array.isArray(x.treinos)?x.treinos.filter(t=>t&&t.id&&t.letra):[],meta:Number(x.meta)||3};render()},()=>{});
   db.collection("semanas").onSnapshot(snap=>{

@@ -9,6 +9,17 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.6 — 2026-12-21
+- Nova aba **Rotinas** no lugar de Notas (barra: Agenda · Treino · Rotinas).
+- Rotinas valem pontos: **positivas** somam quando você faz, **negativas** descontam se acontecer, e **escolhas** (ex.: Banho: Frio +5 | Quente −5) valem a opção tocada.
+- Frequência: todo dia, X vezes por semana (bônus de +10 ao bater a meta da semana) ou dias certos.
+- **Placar do dia** com meta (padrão 30), barra de progresso e frase motivacional conforme o placar (frases do app e as suas).
+- **Semana em barras** com a linha da meta, **níveis da semana** (Bronze 50%, Prata 75%, Ouro 100% da meta × 7), **sequências** e **recordes** (melhor dia, melhor semana, maior sequência).
+- Dá para marcar até 7 dias atrás. A rotina ligada ao Treino (Exercício) é marcada sozinha no dia em que há treino registrado.
+- Começa com rotinas sugeridas (Exercício, Banho, Água 2 L, Leitura 20 min, Dormir antes das 23h, Doce ou refrigerante), que você edita ou apaga em "Minhas rotinas".
+- Agenda: o cartão de Hoje mostra "Rotinas +N de 30"; o resumo das Notas da semana abre a folha para ler e editar.
+- Dados em `users/{uid}/rotinas/cfg` e `users/{uid}/rotinas/{AAAA-Www}` (as regras do Firestore já cobrem).
+
 ### week-v1.5 — 2026-12-20
 - Aba Treino: novo cartão **Peso**, com a última pesagem e quanto mudou no período.
 - Registrar peso: valor em kg (aceita vírgula) e o dia; uma pesagem por dia (registrar de novo no mesmo dia troca a anterior). Tocar numa pesagem da lista abre para alterar ou apagar.
