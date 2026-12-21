@@ -50,14 +50,47 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 svg{flex:none}
 html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";display:block;background:#B23A2B;color:#fff;font:600 12px var(--body);text-align:center;padding:4px;letter-spacing:.04em}
-.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(124px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .logo{font-family:"Sora",var(--display);font-weight:800;font-size:26px;letter-spacing:-.04em;line-height:1;color:var(--logo-ink)}
 .logo{display:flex;align-items:center}
 .logo .cal{width:.92em;height:.98em;margin-left:.07em;margin-top:.02em}
 .logo .w{align-self:flex-end;margin-bottom:.1em;font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:0;color:var(--muted);margin-left:6px}
 .sub{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
-.icobtn{width:42px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.icobtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.icobtn.on{color:var(--accent);border-color:var(--accent)}
+.acts{display:flex;gap:8px}
+/* Título da agenda: setas, data (toque volta para hoje), botão da visualização com menu */
+.tit{position:relative;display:flex;align-items:center;gap:8px}
+.tit .arr{width:36px;height:44px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.tit .mid{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:flex-start;padding:2px 0;min-height:44px;justify-content:center;text-align:left}
+.tit .mid b{font-family:var(--display);font-weight:600;font-size:clamp(16px,5vw,19px);line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit .mid span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit .mid span{font-size:12.5px;color:var(--muted)}
+.modo{flex:none;height:36px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;gap:4px;padding:0 10px 0 14px;font-size:13.5px;font-weight:500}
+.menu{position:absolute;right:36px;top:46px;z-index:4;min-width:160px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px}
+.menu button{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font-weight:500;text-align:left}
+.menu button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+/* Faixa dos 7 dias (Semana e Dia) */
+.faixa{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.faixa button{height:68px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.faixa small{font-size:10.5px;font-weight:600;letter-spacing:.05em;color:var(--muted)} .faixa b{font-family:var(--display);font-weight:600;font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
+.faixa .pts{display:flex;gap:3px;height:6px} .faixa .pts i{width:5px;height:5px;border-radius:3px;background:var(--accent)}
+.faixa .pts i.t{background:var(--muted)} .faixa .pts i.a{background:var(--warn)} .faixa .pts i.w{background:var(--pos)}
+.faixa button.hj{border-color:var(--accent)}
+.faixa button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} .faixa button.on small{color:var(--accent-ink)} .faixa button.on .pts i{background:var(--accent-ink)}
+/* Resumo das notas na Semana (abre a aba Notas) */
+.nrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;color:var(--ink);width:100%}
+.anel{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.anel span{width:32px;height:32px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.nrow .tx{flex:1;min-width:0;display:flex;flex-direction:column} .nrow .tx b{font-weight:600;font-size:14px}
+.nrow .tx span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow>svg{color:var(--muted)}
+/* Aba Notas */
+.campo{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:23px;background:var(--surface);border:1px solid var(--line);color:var(--muted);text-align:left;width:100%;font-size:15px}
+.sem.atual{border:2px solid var(--accent)} .sem .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sem .hd b{font-family:var(--display);font-weight:600;font-size:17px;display:block} .sem.atual h2{color:var(--accent)}
+.sem .ft a,.sem .ft button{border:0;background:none;padding:0;color:var(--accent);font-weight:600;font-size:12.5px}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .weeknav .arr{width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center}
 .weeknav .mid{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 8px;min-height:44px;justify-content:center}
@@ -135,12 +168,14 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .add{display:flex;align-items:center;gap:10px;min-height:44px;border:0;border-top:1px solid var(--line);background:none;padding:0;font-size:13.5px;font-weight:500;color:var(--accent);text-align:left}
 .dh+.add{border-top:0}
 .add .lead{width:48px;display:flex}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav.tabs .in{max-width:560px;margin:0 auto;display:flex}
-nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font:500 12.5px var(--body);padding:9px 2px 12px;border-top:3px solid transparent}
-nav.tabs button.on{color:var(--accent);border-top-color:var(--accent);font-weight:600}
-nav.tabs button.fab{flex:0 0 76px;padding:0;justify-content:center}
-nav.tabs .fab span{width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(11,40,40,.25);border:3px solid var(--bg)}
+/* Barra de baixo: pílula flutuante (Agenda · Treino · Notas) + botão Lançar */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:28px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 55%);pointer-events:none}
+.barra .in{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.barra nav{flex:1;height:64px;border-radius:32px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.22);display:flex;align-items:center;padding:6px;gap:4px;pointer-events:auto}
+.barra nav button{flex:1;height:52px;border:0;border-radius:26px;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font:600 14px var(--body)}
+.barra nav button.on{flex:1.6;background:var(--accent-soft);color:var(--accent)}
+.barra nav button:not(.on) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.barra .fab{flex:none;width:64px;height:64px;border-radius:22px;border:0;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.22);pointer-events:auto}
 .muted{color:var(--muted)} .small{font-size:12.5px}
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
 .seg button{flex:1;border:0;background:none;padding:9px 6px;color:var(--muted);font-weight:500;min-height:42px}
@@ -193,9 +228,13 @@ const I={
   mais:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   maisG:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   fechar:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  semana:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
-  treino:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
+  semana:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  treino:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
   treinoP:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
+  engr:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+  notas:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>',
+  baixo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  maisB:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   ajustes:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>'
 };
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -220,7 +259,7 @@ const curtoDia=s=>CURTO[parse(s).getDay()].toLowerCase();
 
 /* ---------- Estado ---------- */
 const S={login:false,user:"",db:null,sem:{},treino:{treinos:[],meta:3},got:false,slow:false,err:"",pend:false,
-  ref:hoje(),mon:segunda(hoje()),modo:"semana",view:"semana",sheet:null,pushed:false,scrolled:false,
+  ref:hoje(),mon:segunda(hoje()),modo:"semana",view:"semana",menu:false,sheet:null,pushed:false,scrolled:false,
   loginErr:"",loginMsg:"",lgE:"",tema:LS.get("fineweek-tema","auto")};
 let slowT=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -240,6 +279,11 @@ function atrasoTxt(i,h){const n=diffD(i.dia,h);const mesmaSem=segunda(i.dia)===s
   return "Atrasada "+n+(n>1?" dias":" dia")+" · de "+curtoDia(i.dia)+(mesmaSem?", "+parse(i.dia).getDate():", "+dm(i.dia))}
 
 /* ---------- Telas ---------- */
+/* Topo comum: logo (e subtítulo) à esquerda; busca e Ajustes (engrenagem) à direita. */
+function topo(sub,ajustesOn){return `<div class="top"><div>${logo()}${sub?`<p class="sub">${sub}</p>`:""}</div>
+  <div class="acts"><button class="icobtn" data-a="busca" aria-label="Buscar">${I.busca}</button><button class="icobtn${ajustesOn?" on":""}" data-a="vAjustes" aria-label="Ajustes"${ajustesOn?' aria-current="page"':""}>${I.engr}</button></div></div>`}
+function intervalo(mon){const a=parse(mon),b=parse(addD(mon,6));
+  return a.getMonth()===b.getMonth()?a.getDate()+" – "+b.getDate()+" de "+MESES[b.getMonth()]:a.getDate()+" de "+MESES[a.getMonth()].slice(0,3)+" – "+b.getDate()+" de "+MESES[b.getMonth()].slice(0,3)}
 function logo(){return `<div class="logo" role="img" aria-label="Fine Week"><span>fin</span><svg class="cal" viewBox="16 14 168 178" aria-hidden="true"><rect x="30" y="48" width="140" height="132" rx="26" fill="none" stroke="var(--logo-ink)" stroke-width="20"/><path d="M72 26 V60 M128 26 V60" fill="none" stroke="var(--logo-acc)" stroke-width="20" stroke-linecap="round"/><path d="M68 118 H132 A32 32 0 1 0 122 141" fill="none" stroke="var(--logo-ink)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="w">week</span></div>`}
 /* Modo de visualização: Dia, Semana (padrão) ou Mês. S.ref é a data de referência; S.mon, a segunda-feira da semana dela. */
 function irRef(d){S.ref=d;S.mon=segunda(d)}
@@ -251,29 +295,38 @@ function andar(n){
   else irRef(addD(S.mon,7*n));
 }
 function cabecalho(){
-  const h=hoje();let tit,rot,ant,prox,sub;
+  const h=hoje();let tit,rot,ant,prox;
   if(S.modo==="dia"){const d=parse(S.ref),n=diffD(h,S.ref);
-    tit=DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()];
-    rot=n===0?"Hoje":n===1?"Amanhã":n===-1?"Ontem":n>0?"Daqui a "+n+" dias":"Há "+(-n)+" dias";
-    ant="Dia anterior";prox="Próximo dia";sub="Semana "+semNum(S.ref)+" · "+MESES[d.getMonth()]+" de "+d.getFullYear()}
+    tit=DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()].slice(0,3)+".";
+    rot=(n===0?"Hoje":n===1?"Amanhã":n===-1?"Ontem":n>0?"Daqui a "+n+" dias":"Há "+(-n)+" dias")+" · semana "+semNum(S.ref);
+    ant="Dia anterior";prox="Próximo dia"}
   else if(S.modo==="mes"){const a=parse(mesDe(h)+"-01"),b=parse(mesDe(S.ref)+"-01");const n=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
     tit=nomeMes(S.ref);rot=n===0?"Este mês":n===1?"Próximo mês":n===-1?"Mês passado":n>0?"Daqui a "+n+" meses":"Há "+(-n)+" meses";
-    ant="Mês anterior";prox="Próximo mês";sub="Visão do mês"}
-  else{const a=parse(S.mon),b=parse(addD(S.mon,6)),quinta=parse(addD(S.mon,3)),n=diffD(segunda(h),S.mon)/7;
-    tit=a.getMonth()===b.getMonth()?a.getDate()+" – "+b.getDate()+" de "+MESES[b.getMonth()]:a.getDate()+" de "+MESES[a.getMonth()].slice(0,3)+" – "+b.getDate()+" de "+MESES[b.getMonth()].slice(0,3);
-    rot=n===0?"Esta semana":n===1?"Próxima semana":n===-1?"Semana passada":n>0?"Daqui a "+n+" semanas":"Há "+(-n)+" semanas";
-    ant="Semana anterior";prox="Próxima semana";sub="Semana "+semNum(S.mon)+" · "+MESES[quinta.getMonth()]+" de "+quinta.getFullYear()}
-  return `<div class="top"><div>${logo()}<p class="sub">${sub}</p></div>
-  <button class="icobtn" data-a="busca" aria-label="Buscar">${I.busca}</button></div>
-  <div class="seg" role="group" aria-label="Visualização">${[["dia","Dia"],["semana","Semana"],["mes","Mês"]].map(([v,l])=>`<button data-a="modo" data-v="${v}" class="${S.modo===v?"on":""}" aria-pressed="${S.modo===v}">${l}</button>`).join("")}</div>
-  <div class="weeknav"><button class="arr" data-a="ant" aria-label="${ant}">${I.esq}</button>
-  <button class="mid" data-a="hoje" aria-label="Voltar para hoje"><b>${tit}</b><span>${rot}</span></button>
-  <button class="arr" data-a="prox" aria-label="${prox}">${I.dir}</button></div>`+status();
+    ant="Mês anterior";prox="Próximo mês"}
+  else{const n=diffD(segunda(h),S.mon)/7;
+    tit=intervalo(S.mon);
+    rot=(n===0?"Esta semana":n===1?"Próxima semana":n===-1?"Semana passada":n>0?"Daqui a "+n+" semanas":"Há "+(-n)+" semanas")+" · semana "+semNum(S.mon);
+    ant="Semana anterior";prox="Próxima semana"}
+  const M=[["dia","Dia"],["semana","Semana"],["mes","Mês"]],atual=M.find(x=>x[0]===S.modo)[1];
+  return topo()+`<div class="tit"><button class="arr" data-a="ant" aria-label="${ant}">${I.esq}</button>
+  <button class="mid" data-a="hoje" aria-label="${esc(tit)}. Toque para voltar para hoje"><b>${tit}</b><span>${rot}</span></button>
+  <button class="modo" data-a="menu" aria-haspopup="menu" aria-expanded="${S.menu}" aria-label="Visualização: ${atual}">${atual}${I.baixo}</button>
+  <button class="arr" data-a="prox" aria-label="${prox}">${I.dir}</button>
+  ${S.menu?`<div class="menu" role="menu" aria-label="Visualização">${M.map(([v,l])=>`<button role="menuitemradio" aria-checked="${S.modo===v}" data-a="modo" data-v="${v}" class="${S.modo===v?"on":""}">${l}${S.modo===v?I.ok:""}</button>`).join("")}</div>`:""}</div>`+status();
+}
+/* Faixa dos 7 dias: pontos de treino, compromisso, tarefa e atrasada. Na Semana, tocar leva ao dia; no Dia, troca o dia. */
+function faixa(mon,sel,h,all){
+  return `<div class="faixa" role="group" aria-label="Dias da semana">${[0,1,2,3,4,5,6].map(n=>{const d=addD(mon,n),dt=parse(d);
+    const c=all.filter(i=>i.tipo==="c"&&i.dia===d).length,w=all.some(i=>i.tipo==="w"&&i.dia===d);
+    const pend=all.filter(i=>i.tipo==="t"&&!i.feito&&i.dia===d).length;
+    const p=[];if(w)p.push("w");for(let k=0;k<Math.min(c,2);k++)p.push("");if(pend)p.push(d<h?"a":"t");
+    const desc=[w?"treino":"",c?c+(c>1?" compromissos":" compromisso"):"",pend?pend+(pend>1?(d<h?" atrasadas":" tarefas"):(d<h?" atrasada":" tarefa")):""].filter(Boolean).join(", ");
+    return `<button data-a="faixa" data-v="${d}" class="${d===sel?"on":""}${d===h?" hj":""}" aria-pressed="${d===sel}" aria-label="${DIAS[dt.getDay()]}, ${dt.getDate()}${d===h?" (hoje)":""}${desc?": "+desc:""}"><small>${CURTO[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="pts">${p.slice(0,3).map(x=>`<i class="${x}"></i>`).join("")}</span></button>`}).join("")}</div>`;
 }
 function vAgenda(){
   const h=hoje(),all=todos();
   let html=cabecalho();
-  if(S.modo==="dia")html+=vDia(S.ref,h,all);
+  if(S.modo==="dia")html+=faixa(segunda(S.ref),S.ref,h,all)+vDia(S.ref,h,all);
   else if(S.modo==="mes")html+=vMes(h,all);
   else html+=vSemana(h,all);
   return `<div class="wrap">${html}</div>`;
@@ -285,10 +338,10 @@ function vSemana(h,all){
   for(const i of all)if(i.tipo==="t"&&i.dia>=dias[0]&&i.dia<=dias[6]){tot++;if(i.feito)feitas++}
   const atrasadas=all.filter(i=>i.tipo==="t"&&!i.feito&&i.dia<h).length;
   const pct=tot?Math.round(feitas/tot*100):0;
-  let html=`<section class="card notas"><div class="hd"><h2>Notas da semana</h2><button class="pen" data-a="notas" aria-label="Editar notas da semana">${I.lapis}</button></div>
-  ${s.notas.length?`<ul>${s.notas.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<p class="empty">Metas e lembretes da semana. Toque no lápis para escrever.</p>`}
-  <div><div class="bar"><div style="width:${pct}%"></div></div>
-  <div class="ft"><span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa nesta semana"}${atrasadas?" · "+atrasadas+(atrasadas>1?" atrasadas":" atrasada"):""}</span><b>${tot?pct+"%":""}</b></div></div></section>`;
+  const sel=segunda(h)===S.mon?h:"";
+  let html=faixa(S.mon,sel,h,all)+`<button class="nrow" data-a="vNotas"><span class="anel" style="background:conic-gradient(var(--accent) 0 ${pct}%,var(--line) ${pct}% 100%)"><span>${pct}%</span></span>
+  <span class="tx"><b>Notas da semana${s.notas.length?" · "+s.notas.length:""}</b><span>${s.notas.length?esc(s.notas[0]):"Metas e lembretes da semana"}</span>
+  <span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa nesta semana"}${atrasadas?" · "+atrasadas+(atrasadas>1?" atrasadas":" atrasada"):""}</span></span>${I.dir}</button>`;
   for(const d of dias)html+=vDia(d,h,all);
   return html;
 }
@@ -344,7 +397,7 @@ function status(){
 }
 function vAjustes(){
   const t=S.tema;
-  return `<div class="wrap"><div class="top"><div>${logo()}<p class="sub">Ajustes</p></div></div>
+  return `<div class="wrap">${topo("Ajustes",true)}
   <section class="card"><h2>Aparência</h2><div class="seg" role="group" aria-label="Tema">
   ${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([v,l])=>`<button data-a="tema" data-v="${v}" class="${t===v?"on":""}" aria-pressed="${t===v}">${l}</button>`).join("")}</div>
   <div class="small muted">Automático segue o tema do celular.</div></section>
@@ -352,7 +405,7 @@ function vAjustes(){
   <button class="btn" data-a="logout">Sair</button></section>
   <section class="card"><h2>Fine Finance</h2><div class="small muted">Seu controle financeiro, com a mesma conta.</div>
   <a class="btn" href="https://fine-pessoal.pages.dev" style="text-decoration:none">Abrir o Fine Finance</a></section>
-  <p class="foot">Fine Week · versão week-v1.3<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
+  <p class="foot">Fine Week · versão week-v1.4<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
 }
 function vLogin(){
   return `<div class="wrap">${logo()}<section class="card" style="margin-top:8px"><h2>Bem-vindo</h2>
@@ -366,18 +419,34 @@ function vLogin(){
   ${S.loginMsg?`<div class="banner ok">${esc(S.loginMsg)}</div>`:""}${S.loginErr?`<div class="banner err">${esc(S.loginErr)}</div>`:""}</section></div>`;
 }
 function nav(){
-  return `<nav class="tabs" aria-label="Navegação principal"><div class="in">
-  <button class="${S.view==="semana"?"on":""}" data-a="vSemana">${I.semana}Agenda</button>
-  <button class="${S.view==="treino"?"on":""}" data-a="vTreino">${I.treino}Treino</button>
-  <button class="fab" data-a="lancar" aria-label="Lançar item"><span>${I.maisG}</span>Lançar</button>
-  <button class="${S.view==="ajustes"?"on":""}" data-a="vAjustes">${I.ajustes}Ajustes</button></div></nav>`;
+  const t=[["semana","vSemana",I.semana,"Agenda"],["treino","vTreino",I.treino,"Treino"],["notas","vNotas",I.notas,"Notas"]];
+  return `<div class="barra"><div class="in"><nav aria-label="Navegação principal">${t.map(([v,a,ic,l])=>`<button class="${S.view===v?"on":""}" data-a="${a}"${S.view===v?' aria-current="page"':""}>${ic}<span>${l}</span></button>`).join("")}</nav>
+  <button class="fab" data-a="lancar" aria-label="Lançar item">${I.maisB}</button></div></div>`;
+}
+/* Aba Notas: as notas de cada semana (a atual primeiro, depois as outras que têm notas), com o progresso das tarefas. */
+function vNotas(){
+  const h=hoje(),atual=semKey(h),all=todos();
+  const ks=Object.keys(S.sem).filter(k=>k!==atual&&semana(k).notas.length).sort().reverse();
+  let html=topo("Notas")+status()+`<button class="campo" data-a="busca">${I.busca}<span>Buscar em todas as semanas</span></button>`;
+  for(const k of [atual].concat(ks)){
+    const mon=k===atual?segunda(h):monDaChave(k);if(!mon)continue;
+    const fim=addD(mon,6),n=diffD(segunda(h),mon)/7,s=semana(k);
+    const rot=n===0?"Esta semana":n===-1?"Semana passada":n===1?"Próxima semana":"Semana "+semNum(mon);
+    let tot=0,feitas=0;for(const i of all)if(i.tipo==="t"&&i.dia>=mon&&i.dia<=fim){tot++;if(i.feito)feitas++}
+    const pct=tot?Math.round(feitas/tot*100):0;
+    html+=`<section class="card notas sem${k===atual?" atual":""}"><div class="hd"><div><h2>${rot}</h2><b>${intervalo(mon)}</b></div>
+    <button class="pen" data-a="notasSem" data-v="${k}" aria-label="Editar notas: ${intervalo(mon)}">${I.lapis}</button></div>
+    ${s.notas.length?`<ul>${s.notas.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="empty">Metas e lembretes da semana. Toque no lápis para escrever.</p>`}
+    <div><div class="bar"><div style="width:${pct}%"></div></div><div class="ft"><span>${tot?feitas+" de "+tot+" tarefas feitas":"Nenhuma tarefa"}</span><button data-a="irSemana" data-v="${mon}">Ver semana</button></div></div></section>`;
+  }
+  return `<div class="wrap">${html}</div>`;
 }
 function render(){
   const m=document.getElementById("main");
   if(S.login){m.innerHTML=vLogin();return}
   if(!S.db&&!S.err){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Abrindo sua semana…</div></div>`;return}
   if(S.db&&!S.got&&!S.slow){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Carregando sua semana…</div></div>`+nav();return}
-  m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():vAgenda())+nav();
+  m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():S.view==="notas"?vNotas():vAgenda())+nav();
   if(!S.scrolled&&S.view==="semana"&&S.modo==="semana"&&S.got){S.scrolled=true;const h=hoje();
     if(segunda(h)===S.mon&&h!==S.mon){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start"})}}
 }
@@ -474,13 +543,21 @@ document.addEventListener("input",ev=>{const t=ev.target;if(!S.sheet&&t.id==="lg
 document.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;const id=ev.target&&ev.target.id;
   if(id==="f-txt"){ev.preventDefault();salvarItem()}else if(id==="lg-p"){ev.preventDefault();const b=document.querySelector('[data-a="lgEntrar"]');if(b)b.click()}});
 document.addEventListener("click",ev=>{
-  const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  const b=ev.target.closest("[data-a]");
+  if(!b){if(S.menu){S.menu=false;render()}return}
+  const a=b.dataset.a,v=b.dataset.v;
+  if(S.menu&&a!=="menu"&&a!=="modo"){S.menu=false;render()}
   if(cliqueTreino(a,v,b))return;
   if(a==="fechar")fechar();
   else if(a==="ant"){andar(-1);render();scrollTo(0,0)}
   else if(a==="prox"){andar(1);render();scrollTo(0,0)}
   else if(a==="hoje"){const h=hoje();irRef(h);render();if(S.modo==="semana"){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}else scrollTo(0,0)}
-  else if(a==="modo"){S.modo=v;render();scrollTo(0,0)}
+  else if(a==="menu"){S.menu=!S.menu;render()}
+  else if(a==="modo"){S.modo=v;S.menu=false;render();scrollTo(0,0)}
+  else if(a==="faixa"){if(S.modo==="dia"){irRef(v);render()}else{const el=document.getElementById("d-"+v);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})}}
+  else if(a==="vNotas"){S.view="notas";render();scrollTo(0,0)}
+  else if(a==="notasSem"){abrir({tipo:"notas",titulo:"Notas da semana",k:v,txt:semana(v).notas.join("\n")})}
+  else if(a==="irSemana"){irRef(v);S.modo="semana";S.view="semana";render();scrollTo(0,0)}
   else if(a==="abrirDia"){irRef(v);S.modo="dia";render();scrollTo(0,0)}
   else if(a==="lancar")novoItem(b.dataset.dia);
   else if(a==="editar")editarItem(b.dataset.id);
@@ -490,11 +567,11 @@ document.addEventListener("click",ev=>{
   else if(a==="salvar")salvarItem();
   else if(a==="excluir"){const sh=S.sheet;if(!sh.arm){sh.arm=true;renderSheet();return}
     const f=acharItem(sh.id);if(f){S.sem[f.k].itens=S.sem[f.k].itens.filter(x=>x.id!==sh.id);salvar(f.k)}fechar();render();toast("Excluído.")}
-  else if(a==="notas"){const k=semKey(S.mon);abrir({tipo:"notas",titulo:"Notas da semana",txt:semana(k).notas.join("\n")})}
-  else if(a==="salvarNotas"){const k=semKey(S.mon);const s=semana(k);s.notas=S.sheet.txt.split("\n").map(x=>x.trim()).filter(Boolean);S.sem[k]=s;salvar(k);fechar();render()}
+  else if(a==="notas"){const k=semKey(S.mon);abrir({tipo:"notas",titulo:"Notas da semana",k:k,txt:semana(k).notas.join("\n")})}
+  else if(a==="salvarNotas"){const k=S.sheet.k||semKey(S.mon);const s=semana(k);s.notas=S.sheet.txt.split("\n").map(x=>x.trim()).filter(Boolean);S.sem[k]=s;salvar(k);fechar();render()}
   else if(a==="busca")abrir({tipo:"busca",titulo:"Buscar",q:""});
   else if(a==="irPara"){irRef(v);S.modo="semana";S.view="semana";fechar();render();const el=document.getElementById("d-"+v);if(el)el.scrollIntoView({block:"start"})}
-  else if(a==="vSemana"){if(S.view==="semana"){S.modo="semana";irRef(hoje())}S.view="semana";render();scrollTo(0,0)}
+  else if(a==="vSemana"){if(S.view==="semana"){S.modo="semana";irRef(hoje())}S.view="semana";S.menu=false;render();scrollTo(0,0)}
   else if(a==="vAjustes"){S.view="ajustes";render();scrollTo(0,0)}
   else if(a==="tema"){S.tema=v;LS.set("fineweek-tema",v);aplicarTema();render()}
   else if(a==="logout"){if(window.fbLogout)window.fbLogout()}
@@ -531,7 +608,7 @@ function registrarTreino(tid,dia,idEditar){
 }
 function vTreino(){
   const h=hoje(),T=S.treino.treinos,ss=sessoes();
-  let html=`<div class="top"><div>${logo()}<p class="sub">Treino</p></div></div>`+status();
+  let html=topo("Treino")+status();
   if(!T.length){
     return `<div class="wrap">${html}<section class="card"><h2>Seu treino</h2><div>Cadastre a divisão da academia (A, B, C…). Depois é só tocar em <b>Treinei hoje</b>: o app segue o rodízio sozinho.</div>
     <button class="btn pri" data-a="editarTreinos">${I.mais}Cadastrar meus treinos</button></section></div>`;

@@ -9,6 +9,14 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.4 — 2026-12-20
+- Nova barra de baixo: pílula flutuante com **Agenda · Treino · Notas** (a aba ativa mostra o nome) e um botão separado de **Lançar**.
+- Ajustes saiu da barra: agora abre pela engrenagem no topo, ao lado da busca.
+- Topo da agenda reorganizado: setas, data (toque volta para hoje) e um botão com a visualização atual (Dia · Semana · Mês) que abre um menu.
+- Faixa com os 7 dias da semana, com pontos de treino, compromisso, tarefa e atrasada. Na Semana, tocar num dia leva até ele; no Dia, troca o dia mostrado.
+- Na Semana, as Notas viram um resumo de uma linha com o anel de progresso; tocar abre a nova aba **Notas**.
+- Nova aba **Notas**: as notas de cada semana (a atual primeiro), com o progresso das tarefas, editar e "Ver semana"; busca em todas as semanas no topo.
+
 ### week-v1.3 — 2026-12-05
 - Treino: contador do mês por divisão (ex.: A 4×, B 4×, C 3×), com barra; a divisão com 2 ou mais treinos a menos que a mais feita aparece como "ficando para trás".
 
