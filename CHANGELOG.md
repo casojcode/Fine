@@ -9,6 +9,13 @@ Numeração: `MAIOR.MENOR`. Muda o MENOR em melhorias e correções; muda o MAIO
 
 ## Week
 
+### week-v1.5 — 2026-12-20
+- Aba Treino: novo cartão **Peso**, com a última pesagem e quanto mudou no período.
+- Registrar peso: valor em kg (aceita vírgula) e o dia; uma pesagem por dia (registrar de novo no mesmo dia troca a anterior). Tocar numa pesagem da lista abre para alterar ou apagar.
+- Gráfico da evolução do peso com períodos de 30 dias, 90 dias, 1 ano ou tudo; tocar ou passar o dedo mostra a data e o peso de cada pesagem (também pelas setas do teclado).
+- Lista das últimas pesagens com a diferença para a anterior, e "Ver todas".
+- Dados em `users/{uid}/treino/peso` (as regras do Firestore já cobrem).
+
 ### week-v1.4 — 2026-12-20
 - Nova barra de baixo: pílula flutuante com **Agenda · Treino · Notas** (a aba ativa mostra o nome) e um botão separado de **Lançar**.
 - Ajustes saiu da barra: agora abre pela engrenagem no topo, ao lado da busca.

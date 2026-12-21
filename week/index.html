@@ -134,6 +134,19 @@ html.modo-teste body::before{content:"MODO TESTE · dados separados dos reais";d
 .cont .bar{display:block;height:6px} .cont .bar>span{display:block;height:6px;border-radius:3px;background:var(--pos)}
 .cont b{font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
 .cont .atras .cb small{color:var(--warn);font-weight:600} .cont .atras .bar>span{background:var(--warn)}
+/* Peso (aba Treino): número atual, período, gráfico de linha com cruz e dica, e lista das pesagens */
+.pesoh{display:flex;align-items:baseline;gap:6px} .pesoh b{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;font-variant-numeric:tabular-nums} .pesoh span{color:var(--muted)}
+.pesosub{font-size:12.5px;color:var(--muted);margin-top:-6px} .pesosub b{color:var(--ink);font-weight:600}
+.seg.mini button{min-height:36px;padding:6px;font-size:13px}
+.graf{position:relative;height:170px;touch-action:pan-y;outline-offset:4px}
+.graf svg{position:absolute;left:0;top:0;overflow:visible}
+.graf .yl{position:absolute;left:0;width:30px;text-align:right;font-size:11px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.graf .xl{position:absolute;bottom:0;font-size:11px;color:var(--muted)}
+.graf .dica{position:absolute;transform:translateX(-50%);white-space:nowrap;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:4px 8px;pointer-events:none}
+.pesos .lst>button .kg{min-width:64px;text-align:right;font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums}
+.pesos .lst>button .df{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.btn.sm{min-height:36px;padding:0 12px;color:var(--accent);font-weight:600;font-size:14px;gap:6px}
+.fld input.kg{font-family:var(--display);font-weight:600;font-size:28px;min-height:56px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .legend span{display:flex;align-items:center;gap:6px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
@@ -258,7 +271,7 @@ const dm=s=>{const d=parse(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)};
 const curtoDia=s=>CURTO[parse(s).getDay()].toLowerCase();
 
 /* ---------- Estado ---------- */
-const S={login:false,user:"",db:null,sem:{},treino:{treinos:[],meta:3},got:false,slow:false,err:"",pend:false,
+const S={login:false,user:"",db:null,sem:{},treino:{treinos:[],meta:3},peso:[],pesoFaixa:"90",pesoTodos:false,got:false,slow:false,err:"",pend:false,
   ref:hoje(),mon:segunda(hoje()),modo:"semana",view:"semana",menu:false,sheet:null,pushed:false,scrolled:false,
   loginErr:"",loginMsg:"",lgE:"",tema:LS.get("fineweek-tema","auto")};
 let slowT=null;
@@ -405,7 +418,7 @@ function vAjustes(){
   <button class="btn" data-a="logout">Sair</button></section>
   <section class="card"><h2>Fine Finance</h2><div class="small muted">Seu controle financeiro, com a mesma conta.</div>
   <a class="btn" href="https://fine-pessoal.pages.dev" style="text-decoration:none">Abrir o Fine Finance</a></section>
-  <p class="foot">Fine Week · versão week-v1.4<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
+  <p class="foot">Fine Week · versão week-v1.5<br>© 2026 Carlos Augusto Santos de Oliveira Junior. Todos os direitos reservados.</p></div>`;
 }
 function vLogin(){
   return `<div class="wrap">${logo()}<section class="card" style="margin-top:8px"><h2>Bem-vindo</h2>
@@ -446,7 +459,8 @@ function render(){
   if(S.login){m.innerHTML=vLogin();return}
   if(!S.db&&!S.err){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Abrindo sua semana…</div></div>`;return}
   if(S.db&&!S.got&&!S.slow){m.innerHTML=`<div class="wrap">${logo()}<div class="center">Carregando sua semana…</div></div>`+nav();return}
-  m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():S.view==="notas"?vNotas():vAgenda())+nav();
+  GP=null;m.innerHTML=(S.view==="ajustes"?vAjustes():S.view==="treino"?vTreino():S.view==="notas"?vNotas():vAgenda())+nav();
+  if(GP)marcarPeso(GP.pts.length-1);
   if(!S.scrolled&&S.view==="semana"&&S.modo==="semana"&&S.got){S.scrolled=true;const h=hoje();
     if(segunda(h)===S.mon&&h!==S.mon){const el=document.getElementById("d-"+h);if(el)el.scrollIntoView({block:"start"})}}
 }
@@ -461,7 +475,7 @@ function renderSheet(){
   if(!sh){el.innerHTML="";document.body.style.overflow="";return}
   document.body.style.overflow="hidden";
   let c="";
-  if(sh.tipo==="item")c=fItem(sh);else if(sh.tipo==="notas")c=fNotas(sh);else if(sh.tipo==="busca")c=fBusca(sh);else if(sh.tipo==="sessao")c=fSessao(sh);else if(sh.tipo==="treinos")c=fTreinos(sh);
+  if(sh.tipo==="item")c=fItem(sh);else if(sh.tipo==="notas")c=fNotas(sh);else if(sh.tipo==="busca")c=fBusca(sh);else if(sh.tipo==="sessao")c=fSessao(sh);else if(sh.tipo==="treinos")c=fTreinos(sh);else if(sh.tipo==="peso")c=fPeso(sh);
   el.innerHTML=`<div class="scrim" data-a="fechar"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.titulo)}">
   <div class="hd"><h1>${esc(sh.titulo)}</h1><button class="x" data-a="fechar" aria-label="Fechar">${I.fechar}</button></div>${c}</section>`;
 }
@@ -538,10 +552,11 @@ function toast(msg){let t=document.getElementById("toast");if(!t){t=document.cre
 function aplicarTema(){const r=document.documentElement;if(S.tema==="escuro")r.dataset.theme="dark";else if(S.tema==="claro")r.dataset.theme="light";else delete r.dataset.theme}
 document.addEventListener("input",ev=>{const t=ev.target;if(!S.sheet&&t.id==="lg-e"){S.lgE=t.value;return}if(!S.sheet)return;
   if(t.dataset&&t.dataset.t!==undefined&&S.sheet.lista){S.sheet.lista[Number(t.dataset.t)][t.dataset.c]=t.value;return}
+  if(t.id==="f-peso"){S.sheet.kg=t.value;return}
   if(t.id==="f-txt")S.sheet.txt=t.value;else if(t.id==="f-hora")S.sheet.hora=t.value;else if(t.id==="f-notas")S.sheet.txt=t.value;
   else if(t.id==="f-busca"){S.sheet.q=t.value;const tmp=document.createElement("div");tmp.innerHTML=fBusca(S.sheet);document.getElementById("f-res").innerHTML=tmp.querySelector("#f-res").innerHTML}});
 document.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;const id=ev.target&&ev.target.id;
-  if(id==="f-txt"){ev.preventDefault();salvarItem()}else if(id==="lg-p"){ev.preventDefault();const b=document.querySelector('[data-a="lgEntrar"]');if(b)b.click()}});
+  if(id==="f-txt"){ev.preventDefault();salvarItem()}else if(id==="f-peso"){ev.preventDefault();gravarPeso()}else if(id==="lg-p"){ev.preventDefault();const b=document.querySelector('[data-a="lgEntrar"]');if(b)b.click()}});
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-a]");
   if(!b){if(S.menu){S.menu=false;render()}return}
@@ -611,7 +626,7 @@ function vTreino(){
   let html=topo("Treino")+status();
   if(!T.length){
     return `<div class="wrap">${html}<section class="card"><h2>Seu treino</h2><div>Cadastre a divisão da academia (A, B, C…). Depois é só tocar em <b>Treinei hoje</b>: o app segue o rodízio sozinho.</div>
-    <button class="btn pri" data-a="editarTreinos">${I.mais}Cadastrar meus treinos</button></section></div>`;
+    <button class="btn pri" data-a="editarTreinos">${I.mais}Cadastrar meus treinos</button></section>${vPeso()}</div>`;
   }
   const hojeS=ss.filter(x=>x.dia===h),prox=proximoTreino();
   if(hojeS.length){const u=hojeS[hojeS.length-1];
@@ -629,6 +644,7 @@ function vTreino(){
   html+=`<section class="card"><h2>Esta semana</h2><div class="semtr">${dias.map(d=>{const x=naSem.filter(i=>i.dia===d);const dt=parse(d);
     return `<div>${CURTO[dt.getDay()].slice(0,1)}<span class="${x.length?"on":""}${d===h?" hj":""}" aria-label="${DIAS[dt.getDay()]}${x.length?": treino "+x.map(i=>i.letra).join(", "):""}">${x.length?esc(x.map(i=>i.letra).join("")):""}</span></div>`}).join("")}</div>
     <div><div class="bar"><div style="width:${pct}%;background:var(--pos)"></div></div><div class="opt small"><span>${dSem} de ${meta} treinos na semana</span><span class="muted">${dSem>=meta?"meta batida":"faltam "+(meta-dSem)}</span></div></div></section>`;
+  html+=vPeso();
   const m=mesDe(h),doMes=ss.filter(x=>mesDe(x.dia)===m).reverse();
   const cont=T.map(t=>({t,n:doMes.filter(x=>x.tid===t.id).length}));const mx=Math.max(0,...cont.map(c=>c.n)),mn=Math.min(...cont.map(c=>c.n));
   const contHtml=doMes.length&&T.length>1?`<div class="cont">${cont.map(c=>{const atras=mx-mn>=2&&c.n===mn;
@@ -638,6 +654,84 @@ function vTreino(){
   html+=`<section class="card"><h2>Meus treinos</h2><div class="lst">${T.map(t=>`<div><span class="tl">${esc(t.letra)}</span><span class="tx"><span>${esc(t.nome||"Treino "+t.letra)}</span>${t.obs?`<small>${esc(t.obs)}</small>`:""}</span></div>`).join("")}</div>
     <div class="small muted">Meta: ${meta} treinos por semana</div><button class="btn" data-a="editarTreinos">Editar treinos e meta</button></section>`;
   return `<div class="wrap">${html}</div>`;
+}
+/* ---------- Peso (aba Treino) ----------
+   users/{uid}/treino/peso = {v:1, registros:[{id,dia,kg,criado}]}: uma pesagem por dia. */
+const kgTxt=x=>x.toFixed(1).replace(".",",");
+const sinal=d=>(d>0?"+":d<0?"−":"±")+kgTxt(Math.abs(d));
+let GP=null; // geometria do gráfico, usada pela cruz e pela dica
+function salvarPeso(){if(!S.db)return;S.db.doc("treino/peso").set({v:1,registros:S.peso}).catch(()=>toast("Não foi possível salvar o peso. Tente de novo."))}
+function vPeso(){
+  const P=S.peso,h=hoje();
+  if(!P.length)return `<section class="card pesos"><h2>Peso</h2><div class="small muted">Registre sua pesagem para acompanhar a evolução do peso.</div>
+    <button class="btn" data-a="registrarPeso">${I.mais}Registrar peso</button></section>`;
+  const R=S.pesoFaixa,dias={"30":30,"90":90,"365":365}[R];
+  const pts=dias?P.filter(p=>p.dia>=addD(h,-dias)):P.slice();
+  const ult=P[P.length-1];
+  let html=`<section class="card pesos"><div class="opt" style="min-height:0"><h2>Peso</h2><button class="btn sm" data-a="registrarPeso">${I.mais}Registrar</button></div>
+  <div class="pesoh"><b>${kgTxt(ult.kg)}</b><span>kg</span></div>
+  <div class="pesosub">Última pesagem em ${dm(ult.dia)}${pts.length>1?` · <b>${sinal(pts[pts.length-1].kg-pts[0].kg)} kg</b> em ${{"30":"30 dias","90":"90 dias","365":"1 ano"}[R]||"todo o período"}`:""}</div>
+  <div class="seg mini" role="group" aria-label="Período do gráfico">${[["30","30 dias"],["90","90 dias"],["365","1 ano"],["tudo","Tudo"]].map(([v,l])=>`<button data-a="pFaixa" data-v="${v}" class="${R===v?"on":""}" aria-pressed="${R===v}">${l}</button>`).join("")}</div>`;
+  if(pts.length<2)html+=`<div class="small muted">${pts.length?"Só uma pesagem neste período. Registre mais para ver o gráfico.":"Nenhuma pesagem neste período."}</div>`;
+  else html+=grafPeso(pts);
+  const lista=P.slice().reverse(),vis=S.pesoTodos?lista:lista.slice(0,5);
+  html+=`<div class="lst">${vis.map(p=>{const i=P.indexOf(p),ant=i>0?P[i-1]:null;const dt=parse(p.dia);
+    return `<button data-a="editarPeso" data-id="${esc(p.id)}" aria-label="${DIAS[dt.getDay()]}, ${dm(p.dia)}: ${kgTxt(p.kg)} kg. Toque para alterar"><span class="tx"><span>${DIAS[dt.getDay()]}, ${dm(p.dia)}${dt.getFullYear()!==parse(h).getFullYear()?"/"+dt.getFullYear():""}</span></span>${ant?`<span class="df">${sinal(p.kg-ant.kg)}</span>`:""}<span class="kg">${kgTxt(p.kg)} kg</span></button>`}).join("")}</div>
+  ${lista.length>5?`<button class="btn lnk" data-a="pTodos" style="align-self:flex-start">${S.pesoTodos?"Mostrar só as últimas":"Ver todas as pesagens ("+lista.length+")"}</button>`:""}</section>`;
+  return html;
+}
+function grafPeso(pts){
+  const W=Math.max(240,Math.min(560,innerWidth)-32-30),H=170,L=38,Rp=8,T=8,B=22;
+  const kgs=pts.map(p=>p.kg),mn=Math.min(...kgs),mx=Math.max(...kgs);
+  const step=mx-mn>8?2:mx-mn>2.5?1:0.5,lo=Math.floor(mn/step)*step,hi=Math.max(Math.ceil(mx/step)*step,lo+step);
+  const d0=pts[0].dia,span=Math.max(1,diffD(d0,pts[pts.length-1].dia));
+  const X=p=>L+(W-L-Rp)*diffD(d0,p.dia)/span,Y=k=>T+(H-T-B)*(hi-k)/(hi-lo);
+  let grid="",yl="";
+  for(let v=lo;v<=hi+1e-9;v+=step){const y=Y(v);grid+=`M${L} ${y.toFixed(1)}H${W-Rp} `;yl+=`<span class="yl" style="top:${(y-7).toFixed(1)}px">${step<1?kgTxt(v):Math.round(v)}</span>`}
+  const linha=pts.map((p,i)=>(i?"L":"M")+X(p).toFixed(1)+" "+Y(p.kg).toFixed(1)).join(" ");
+  GP={pts,X,Y,W,T,H,B};
+  const a=pts[0],z=pts[pts.length-1];
+  return `<div class="graf" id="graf" tabindex="0" role="img" aria-label="Gráfico do peso: de ${kgTxt(a.kg)} kg em ${dm(a.dia)} para ${kgTxt(z.kg)} kg em ${dm(z.dia)}. Use as setas para ver cada pesagem." style="width:${W}px">${yl}
+  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${grid}" fill="none" stroke="var(--line)" stroke-width="1"/>
+  <path d="${linha}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path id="gcruz" d="" fill="none" stroke="var(--muted)" stroke-width="1"/><circle id="gpt" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg>
+  <span class="xl" style="left:${L}px">${dm(a.dia)}</span><span class="xl" style="right:0">${dm(z.dia)}</span>
+  <div class="dica" id="gdica" aria-live="polite"></div></div>`;
+}
+/* Cruz e dica: seguem o dedo/mouse até a pesagem mais próxima; sem toque, mostram a última. */
+function marcarPeso(i){
+  const el=document.getElementById("graf");if(!el||!GP)return;const p=GP.pts[i];if(!p)return;
+  const x=GP.X(p),y=GP.Y(p.kg);
+  document.getElementById("gcruz").setAttribute("d",`M${x.toFixed(1)} ${GP.T}V${GP.H-GP.B}`);
+  const c=document.getElementById("gpt");c.setAttribute("cx",x.toFixed(1));c.setAttribute("cy",y.toFixed(1));
+  const d=document.getElementById("gdica");d.textContent=dm(p.dia)+" · "+kgTxt(p.kg)+" kg";
+  d.style.left=Math.min(GP.W-52,Math.max(52,x))+"px";d.style.top=Math.max(0,y-34)+"px";GP.sel=i;
+}
+function pesoMaisPerto(clientX){const el=document.getElementById("graf");const r=el.getBoundingClientRect();const x=clientX-r.left;let best=0,dist=1e9;
+  GP.pts.forEach((p,i)=>{const dd=Math.abs(GP.X(p)-x);if(dd<dist){dist=dd;best=i}});return best}
+document.addEventListener("pointermove",ev=>{const g=ev.target.closest&&ev.target.closest("#graf");if(g&&GP)marcarPeso(pesoMaisPerto(ev.clientX))});
+document.addEventListener("pointerdown",ev=>{const g=ev.target.closest&&ev.target.closest("#graf");if(g&&GP)marcarPeso(pesoMaisPerto(ev.clientX))});
+document.addEventListener("pointerout",ev=>{if(ev.target.id==="graf"&&GP&&!ev.target.contains(ev.relatedTarget))marcarPeso(GP.pts.length-1)});
+document.addEventListener("keydown",ev=>{if(ev.target.id!=="graf"||!GP)return;
+  if(ev.key==="ArrowLeft"||ev.key==="ArrowRight"){ev.preventDefault();marcarPeso(Math.max(0,Math.min(GP.pts.length-1,(GP.sel??GP.pts.length-1)+(ev.key==="ArrowLeft"?-1:1))))}});
+function fPeso(sh){
+  const mon=segunda(sh.dia),ult=S.peso.filter(p=>p.id!==sh.id).slice(-1)[0];
+  return `<label class="fld">Peso (kg)<input id="f-peso" class="kg" data-foco type="text" inputmode="decimal" maxlength="6" value="${esc(sh.kg)}" placeholder="${ult?kgTxt(ult.kg):"Ex.: 82,4"}" enterkeyhint="done">
+  ${ult?`<span>Última: ${kgTxt(ult.kg)} kg em ${dm(ult.dia)}</span>`:""}</label>
+  <div class="fld"><span>Dia</span><div class="weeknav" style="gap:8px"><button class="arr" data-a="pSem" data-v="-7" aria-label="Semana anterior">${I.esq}</button><span class="small" style="flex:1;text-align:center;color:var(--ink)">${dm(mon)} a ${dm(addD(mon,6))}</span><button class="arr" data-a="pSem" data-v="7" aria-label="Próxima semana">${I.dir}</button></div>
+  <div class="days" role="group" aria-label="Dia">${[0,1,2,3,4,5,6].map(n=>{const d=addD(mon,n),dt=parse(d);return `<button data-a="pDia" data-v="${d}" class="${sh.dia===d?"on":""}" aria-pressed="${sh.dia===d}" aria-label="${DIAS[dt.getDay()]}, ${dt.getDate()}"><small>${CURTO[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`}).join("")}</div></div>
+  <div class="small muted">Uma pesagem por dia: registrar de novo no mesmo dia troca a anterior.</div>
+  ${sh.erro?`<div class="banner err">${esc(sh.erro)}</div>`:""}
+  <button class="btn pri" data-a="salvarPeso">${I.ok2}${sh.id?"Salvar alterações":"Salvar pesagem"}</button>
+  ${sh.id?`<button class="btn danger${sh.arm?" arm":""}" data-a="excluirPeso">${sh.arm?"Toque de novo para apagar":"Apagar pesagem"}</button>`:""}`;
+}
+function gravarPeso(){
+  const sh=S.sheet;const kg=Number(String(sh.kg).trim().replace(",","."));
+  if(!(kg>=20&&kg<=400)){sh.erro="Informe o peso em kg, por exemplo 82,4.";renderSheet();return}
+  if(sh.dia>hoje()){sh.erro="Escolha hoje ou um dia que já passou.";renderSheet();return}
+  const r={id:sh.id||uid(),dia:sh.dia,kg:Math.round(kg*10)/10,criado:Date.now()};
+  S.peso=S.peso.filter(p=>p.id!==r.id&&p.dia!==r.dia).concat([r]).sort((a,b)=>a.dia.localeCompare(b.dia));
+  salvarPeso();fechar();render();toast("Peso salvo.");
 }
 function fSessao(sh){
   const T=S.treino.treinos,mon=segunda(sh.dia);
@@ -668,6 +762,14 @@ function cliqueTreino(a,v,b){
   else if(a==="salvarSessao"){if(!sh.tid||!S.treino.treinos.some(t=>t.id===sh.tid)){sh.erro="Escolha o treino.";renderSheet();return}registrarTreino(sh.tid,sh.dia,sh.id||"");fechar();render();toast("Treino salvo.")}
   else if(a==="excluirSessao"){if(!sh.arm){sh.arm=true;renderSheet();return}const f=acharItem(sh.id);if(f){S.sem[f.k].itens=S.sem[f.k].itens.filter(x=>x.id!==sh.id);salvar(f.k)}fechar();render();toast("Treino apagado.")}
   else if(a==="editarTreinos"){const T=S.treino.treinos;abrir({tipo:"treinos",titulo:"Meus treinos",lista:T.length?T.map(t=>({id:t.id,nome:t.nome||"",obs:t.obs||""})):[{id:uid(),nome:"",obs:""},{id:uid(),nome:"",obs:""},{id:uid(),nome:"",obs:""}],meta:S.treino.meta||3,id:"x"})}
+  else if(a==="registrarPeso"){abrir({tipo:"peso",titulo:"Registrar peso",id:"",dia:hoje(),kg:""})}
+  else if(a==="editarPeso"){const p=S.peso.find(x=>x.id===b.dataset.id);if(p)abrir({tipo:"peso",titulo:"Alterar pesagem",id:p.id,dia:p.dia,kg:kgTxt(p.kg)})}
+  else if(a==="pFaixa"){S.pesoFaixa=v;render()}
+  else if(a==="pTodos"){S.pesoTodos=!S.pesoTodos;render()}
+  else if(a==="pSem"){sh.dia=addD(sh.dia,Number(v));renderSheet()}
+  else if(a==="pDia"){sh.dia=v;sh.erro="";renderSheet()}
+  else if(a==="salvarPeso")gravarPeso();
+  else if(a==="excluirPeso"){if(!sh.arm){sh.arm=true;renderSheet();return true}S.peso=S.peso.filter(p=>p.id!==sh.id);salvarPeso();fechar();render();toast("Pesagem apagada.")}
   else if(a==="tAdd"){sh.lista.push({id:uid(),nome:"",obs:""});renderSheet()}
   else if(a==="tRem"){sh.lista.splice(Number(v),1);renderSheet()}
   else if(a==="tMeta"){sh.meta=Number(v);renderSheet()}
@@ -675,15 +777,18 @@ function cliqueTreino(a,v,b){
   else return false;
   return true;
 }
-function appLogin(){S.login=true;S.db=null;S.sem={};S.treino={treinos:[],meta:3};S.got=false;clearTimeout(slowT);S.slow=false;fechar(true);render()}
+function appLogin(){S.login=true;S.db=null;S.sem={};S.peso=[];S.treino={treinos:[],meta:3};S.got=false;clearTimeout(slowT);S.slow=false;fechar(true);render()}
 function loginError(msg){S.loginErr=msg;S.loginMsg="";render()}
 function loginInfo(msg){S.loginMsg=msg;S.loginErr="";render()}
 function loadError(){S.err="O app não conseguiu carregar. Verifique a internet e tente de novo.";render()}
 function appStart(db,user){
   if(S.db&&S.user===(user.email||""))return;
-  S.login=false;S.loginErr="";S.user=user.email||"";S.db=db;S.sem={};S.treino={treinos:[],meta:3};S.got=false;S.err="";
+  S.login=false;S.loginErr="";S.user=user.email||"";S.db=db;S.sem={};S.peso=[];S.treino={treinos:[],meta:3};S.got=false;S.err="";
   render();
   slowT=setTimeout(()=>{if(!S.got){S.slow=true;render()}},navigator.onLine===false?1500:10000);
+  db.doc("treino/peso").onSnapshot(sn=>{const x=sn.exists?(sn.data()||{}):{};
+    S.peso=(Array.isArray(x.registros)?x.registros:[]).filter(r=>r&&r.id&&/^\d{4}-\d{2}-\d{2}$/.test(r.dia)&&Number(r.kg)>0).map(r=>({id:r.id,dia:r.dia,kg:Number(r.kg),criado:r.criado||0})).sort((a,b)=>a.dia.localeCompare(b.dia));
+    render();if(S.sheet&&S.sheet.tipo==="peso")renderSheet()},()=>{});
   db.doc("treino/cfg").onSnapshot(sn=>{const x=sn.exists?(sn.data()||{}):{};
     S.treino={treinos:Array.isArray(x.treinos)?x.treinos.filter(t=>t&&t.id&&t.letra):[],meta:Number(x.meta)||3};render()},()=>{});
   db.collection("semanas").onSnapshot(snap=>{
